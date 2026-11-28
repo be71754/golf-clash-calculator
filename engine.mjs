@@ -16,9 +16,12 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const k=(intercept-coefficient*accuracy)/10;
  if(k<=0)return fail('Accuracy exceeds ring model');
  const divisor=10*k/(intercept-100*coefficient), multiplier=distance/reference;
- const baseline=wind/mphPerRing/divisor*multiplier, theta=normalize(angle)*Math.PI/180;
- const lateral=baseline*Math.sin(theta)*(1+elevation*sensitivity);
- const longitudinal=baseline*Math.cos(theta)*(1+elevation);
+ const baseline=wind/mphPerRing/divisor*multiplier;
+ const heading=normalize(angle), theta=heading*Math.PI/180;
+ const crosswind=heading%180===0 ? 0 : Math.sin(theta);
+ const alongWind=heading%180===90 ? 0 : Math.cos(theta);
+ const lateral=baseline*crosswind*(1+elevation*sensitivity);
+ const longitudinal=baseline*alongWind*(1+elevation);
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
  const length=Math.hypot(a,b), end=Math.hypot(a,1-b);
  const t=length ? Math.max(0,Math.min(1,(b/length)/length)) : 0;

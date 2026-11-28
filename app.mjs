@@ -53,9 +53,10 @@ function compute(key,distance,accuracy){
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
 for(const e of [-20,-10,-5,0,5,10,20])btn($('quick'),(e>0?'+':'')+e+'%',()=>{s.elevation=e;update()});
+const cardinalWinds={0:'Tailwind',90:'Crosswind →',180:'Headwind',270:'Crosswind ←'};
 for(let i=0;i<16;i++){
  const a=i*22.5,rad=a*Math.PI/180,b=btn($('dial'),'↑',()=>{s.angle=a;update()});
- b.setAttribute('aria-label','Wind toward '+a+' degrees');b.title=a+'°';
+ b.setAttribute('aria-label','Wind toward '+a+' degrees');b.title=(cardinalWinds[a] ? cardinalWinds[a]+' · ' : '')+a+'°';
  Object.assign(b.style,{left:(50+42*Math.sin(rad))+'%',top:(50-42*Math.cos(rad))+'%',transform:'translate(-50%,-50%) rotate('+a+'deg)'});
 }
 for(const k of keys){
@@ -104,6 +105,9 @@ function render(){
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));
  $('perks').textContent='Perks '+(s.bags[s.bag].perks??[]).filter(p=>p.name||Object.keys(p.effects).length).length+'/3';
  $('ev').textContent=s.elevation+'%';$('selected').textContent=c.name+' · L'+slot().level;$('total').textContent=r.error??fmt(r.final);
+ const heading=normalize(s.angle);
+ $('windDirection').textContent=cardinalWinds[heading]??
+  ((heading<90||heading>270 ? 'Quartering tailwind' : 'Quartering headwind')+(heading<180?' · wind right':' · wind left'));
  $('wa').style.transform='rotate('+s.angle+'deg)';$('pa').hidden=r.pull==null;$('pa').style.transform='rotate('+r.pull+'deg)';
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
  [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*22.5===normalize(s.angle)));

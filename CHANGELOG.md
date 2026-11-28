@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.2.6 · 2026-11-28
+
+Label wind bearings and keep direct headwind and tailwind exactly free of lateral displacement.
+
 ## V1.2.5 · 2026-11-28
 
 Check for updates on launch and foreground, refresh cached assets, and automatically activate a complete update.

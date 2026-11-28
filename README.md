@@ -1,4 +1,4 @@
-# Fairway Wind · V1.2.5
+# Fairway Wind · V1.2.6
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 

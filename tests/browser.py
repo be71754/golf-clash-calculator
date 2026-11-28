@@ -22,6 +22,11 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
   b.click();assert float(page.locator('#angle').input_value())==22.5*i
  for b in page.locator('#quick button').all():
   b.click();assert int(page.locator('#elevation').input_value())==int(b.inner_text().strip('%'))
+ for angle,direction,spin in [(0,'Tailwind','0 bars'),(90,'Crosswind →','Left'),
+                              (180,'Headwind','0 bars'),(270,'Crosswind ←','Right')]:
+  page.locator('#dial button').nth(int(angle/22.5)).click()
+  assert page.locator('#windDirection').inner_text()==direction
+  assert page.locator('#landingSpin').inner_text().startswith(spin)
  change('angle',45.5);page.locator('#ball').select_option('5')
  for id in ['distance','elevation']:
   el=page.locator('#'+id);el.focus();el.press('Home');el.press('ArrowRight')

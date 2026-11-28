@@ -58,3 +58,14 @@ test('At 245 yards sidespin uses 66% of 2.45 yards per top/backspin bar',()=>{
  near(r.side,-1.4/1.617);
  near(r.windSpin,1);
 });
+
+test('Direct headwind and tailwind need zero sidespin while crosswinds mirror',()=>{
+ const side=angle=>{
+  const {windLateralYards,windLongitudinalYards}=run({angle,dynamic:true});
+  return spinCorrections({distance:240,lateralYards:windLateralYards,
+   longitudinalYards:windLongitudinalYards,remaining:estimateRollout(240).firstToSecond}).side;
+ };
+ for(const angle of [0,180,360])assert.equal(side(angle),0);
+ assert.ok(side(90)<0);
+ near(side(90),-side(270));
+});
