@@ -1,29 +1,30 @@
-✔ Driver at reference maximum (1.562239ms)
-✔ Wood at reference maximum (0.188454ms)
-✔ Long iron at reference maximum (0.114444ms)
-✔ Short iron at reference maximum (0.252735ms)
-✔ Wedge at reference maximum (0.144379ms)
-✔ Rough iron at reference maximum (0.093889ms)
-✔ Sand wedge at reference maximum (0.128583ms)
-✔ Zero accuracy, half distance and over maximum (0.249151ms)
-✔ Zero wind and zero distance (0.347534ms)
-✔ Cardinal wind and opposite pull (0.325063ms)
-✔ Headwind and tailwind integrate with correct sign (0.45888ms)
-✔ Directional elevation and mirror symmetry (0.180948ms)
-✔ Analytical integration agrees with 100000-step independent midpoint integration (20.670055ms)
-✔ Singular and invalid paths have safe output (0.342598ms)
-ℹ tests 14
+✔ Driver at reference maximum (2.851715ms)
+✔ Wood at reference maximum (0.247931ms)
+✔ Long iron at reference maximum (0.246422ms)
+✔ Short iron at reference maximum (0.115287ms)
+✔ Wedge at reference maximum (0.275413ms)
+✔ Rough iron at reference maximum (0.108762ms)
+✔ Sand wedge at reference maximum (0.206068ms)
+✔ Zero accuracy, half distance and over maximum (0.859483ms)
+✔ Zero wind and zero distance (0.433725ms)
+✔ Cardinal wind and opposite pull (3.752127ms)
+✔ Headwind and tailwind integrate with correct sign (0.465188ms)
+✔ Directional elevation and mirror symmetry (0.340976ms)
+✔ Analytical integration agrees with 100000-step independent midpoint integration (24.247092ms)
+✔ Singular and invalid paths have safe output (0.277092ms)
+✔ Perk accuracy extrapolates until physical width becomes nonpositive (0.125439ms)
+ℹ tests 15
 ℹ suites 0
-ℹ pass 14
+ℹ pass 15
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 171.031845
-
+ℹ duration_ms 214.089624
 Browser acceptance: PASS, headless Chromium 131 via Python Playwright, local HTTP project subpath /golf-clash-calculator/.
 Viewports: 320x568, 390x844, 768x1024, 1440x900. Seven visible rows; document width fits viewport.
 Interactions: all seven rows recalculate; sixteen wind directions; seven elevation presets; range input keyboard operation; manual angle and over-maximum yards; P5; bag switch; club/level and zero-to-100 accuracy override.
 Storage: JSON export/import; close browser and reopen persistent profile; offline reload and change wind; all rows selectable offline.
 No page errors or failed HTTP assets observed during online tests.
 Hardware iPhone/iPad installation and actual game shots were not tested.
+Perk regressions: PASS. All three slots stack and persist offline, bags stay independent, and manual 110 accuracy takes precedence.

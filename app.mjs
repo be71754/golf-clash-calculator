@@ -4,6 +4,18 @@ const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
 const defaults=()=>({dynamic:true,sensitivity:0,precision:2,balls:[0,3,5,7,10,13],
  model:Object.fromEntries(keys.map(k=>[k,categories[k].slice(2)]))});
+const types=['Star','Tri','Shield'];
+const emptyPerks=()=>types.map(()=>({name:'',effects:{}}));
+function validPerks(perks){
+ return perks===undefined || (Array.isArray(perks)&&perks.length===3&&perks.every(p=>
+  typeof p.name==='string'&&p.effects&&typeof p.effects==='object'&&!Array.isArray(p.effects)&&Object.entries(p.effects).every(([key,e])=>
+   keys.includes(key)&&e&&typeof e==='object'&&!Array.isArray(e)&&Object.entries(e).every(([n,v])=>stats.includes(n)&&Number.isFinite(v)))));
+}
+function effectiveStat(bag,key,slot,stat,manual=true){
+ if(manual&&slot.overrides[stat]!==undefined)return slot.overrides[stat];
+ const base=db[key][slot.club][stat][slot.level-1];
+ return Math.max(0,(bag.perks??[]).reduce((v,p)=>v+(p.effects[key]?.[stat]??0),base));
+}
 const freshClub=()=>({club:1,level:1,overrides:{},min:null,yards:null});
 const fresh=()=>({version:1,bag:0,key:'drivers',wind:10,angle:0,elevation:0,ball:0,pct:100,settings:defaults(),
  bags:Array.from({length:5},()=>Object.fromEntries(keys.map(k=>[k,freshClub()])))});
@@ -15,9 +27,9 @@ function valid(s){
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
   typeof p.dynamic==='boolean'&&bounded(p.sensitivity,0,1)&&integer(p.precision,0,4)&&p.balls.length===6&&p.balls.every(v=>bounded(v,0))&&
   keys.every(k=>{const [ref,i,c]=p.model[k];return bounded(ref,Number.MIN_VALUE)&&bounded(c,0)&&Number.isFinite(i)&&i>100*c})&&
-  s.bags.length===5&&s.bags.every(b=>keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
-  [x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0,['power','ballguide'].includes(n)?Infinity:100))&&
-  (x.min??categories[k][1])<=(x.overrides.power??club.power[x.level-1])}));
+  s.bags.length===5&&s.bags.every(b=>validPerks(b.perks)&&keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
+  [x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0))&&
+  (x.min===null||x.min<=(x.overrides.power??club.power[x.level-1]))}));
  }catch{return false}
 }
 let s=fresh();
@@ -28,8 +40,9 @@ function options(el,labels){el.replaceChildren(...labels.map((l,i)=>new Option(l
 const slot=(key=s.key)=>s.bags[s.bag][key];
 function clubInfo(key){
  const x=slot(key),c=db[key][x.club],factor=1+s.settings.balls[s.ball]/100;
- const min=(x.min??categories[key][1])*factor,full=(x.overrides.power??c.power[x.level-1])*factor;
- return {name:c.name,accuracy:x.overrides.accuracy??c.accuracy[x.level-1],min,full,
+ const bag=s.bags[s.bag],full=effectiveStat(bag,key,x,'power')*factor;
+ const min=Math.min((x.min??categories[key][1])*factor,full);
+ return {name:c.name,accuracy:effectiveStat(bag,key,x,'accuracy'),min,full,
  selected:x.yards??(min+(full-min)*s.pct/100)};
 }
 const fmt=v=>v==null?'—':Number(v.toFixed(s.settings.precision)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:4});
@@ -62,6 +75,7 @@ function render(){
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));
+ $('perks').textContent='Perks '+(s.bags[s.bag].perks??[]).filter(p=>p.name||Object.keys(p.effects).length).length+'/3';
  $('ev').textContent=s.elevation+'%';$('selected').textContent=c.name+' · L'+slot().level;$('total').textContent=r.error??fmt(r.final);
  $('wa').style.transform='rotate('+s.angle+'deg)';$('pa').hidden=r.pull==null;$('pa').style.transform='rotate('+r.pull+'deg)';
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
@@ -93,11 +107,36 @@ function editor(draft=structuredClone(slot())){
  const club=field('Club','',draft.club,cat.map(c=>c.name)),level=field('Level','',draft.level-1,c.power.map((_,i)=>i+1));
  club.onchange=()=>editor({...freshClub(),club:+club.value});
  level.onchange=()=>editor({...draft,level:+level.value+1,overrides:{}});
- const inputs=stats.map(n=>{const el=field(n==='ballguide'?'Ball guide':n[0].toUpperCase()+n.slice(1),'number',draft.overrides[n]);el.placeholder=c[n][draft.level-1]??'Unverified';return el});
+ const hint=document.createElement('small');hint.textContent='Placeholders include perks. Enter the final in-game stat to override.';fields.append(hint);
+ const inputs=stats.map(n=>{const el=field(n==='ballguide'?'Ball guide':n[0].toUpperCase()+n.slice(1),'number',draft.overrides[n]);el.placeholder=effectiveStat(s.bags[s.bag],s.key,draft,n,false);return el});
  const min=field('Minimum yards · P0','number',draft.min);min.placeholder=categories[s.key][1];
  apply=state=>{draft.min=min.value===''?null:+min.value;draft.overrides={};inputs.forEach((el,i)=>{if(el.value!=='')draft.overrides[stats[i]]=+el.value});state.bags[state.bag][state.key]=draft};
 }
 $('edit').onclick=()=>editor();
+$('perks').onclick=()=>{
+ const draft=structuredClone(s.bags[s.bag].perks??emptyPerks());
+ open('Perks · Bag '+(s.bag+1));
+ const pick=field('Perk slot','',0,types);
+ const name=field('Perk name','text','');
+ const category=field('Affected club','',keys.indexOf(s.key),keys.map(k=>categories[k][0]));
+ const hint=document.createElement('small');hint.textContent='Enter signed stat changes from your perk card. Switch clubs to add its other bonuses or penalties.';fields.append(hint);
+ const inputs=stats.map(n=>field(n==='ballguide'?'Ball guide':n[0].toUpperCase()+n.slice(1),'number',''));
+ let index=0,key=s.key;
+ function read(){
+  const effect={};
+  inputs.forEach((el,i)=>{if(el.valueAsNumber)effect[stats[i]]=el.valueAsNumber});
+  if(Object.keys(effect).length)draft[index].effects[key]=effect;
+  else delete draft[index].effects[key];
+  draft[index].name=name.value.trim();
+ }
+ function show(){
+  name.value=draft[index].name;
+  inputs.forEach((el,i)=>{el.value=draft[index].effects[key]?.[stats[i]]??'';el.placeholder='0'});
+ }
+ pick.onchange=category.onchange=()=>{read();index=+pick.value;key=keys[+category.value];show()};
+ btn(fields,'Clear this slot',()=>{draft[index]={name:'',effects:{}};show()});
+ show();apply=state=>{read();state.bags[state.bag].perks=draft};
+};
 function settings(p=structuredClone(s.settings)){
  open('Advanced settings');
  const dyn=field('Dynamic ring sizes','checkbox','');dyn.checked=p.dynamic;

@@ -8,9 +8,10 @@ export const normalize = a => ((a % 360) + 360) % 360;
 export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient}) {
  const fail = error => ({error});
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient].every(Number.isFinite) ||
- accuracy<0 || accuracy>100 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||
+ accuracy<0 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||
  intercept<=100*coefficient || sensitivity<0 || sensitivity>1 || elevation<-.5 || elevation>1) return fail('Check inputs');
  const k=(intercept-coefficient*accuracy)/10;
+ if(k<=0)return fail('Accuracy exceeds ring model');
  const divisor=10*k/(intercept-100*coefficient), multiplier=distance/reference;
  const baseline=wind/divisor*multiplier, theta=normalize(angle)*Math.PI/180;
  const lateral=baseline*Math.sin(theta)*(1+elevation*sensitivity);

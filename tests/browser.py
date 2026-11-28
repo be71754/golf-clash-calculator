@@ -40,6 +40,23 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert page.locator('#bags .active').inner_text()=='Bag 2' and 'Extra Mile' in page.locator('#selected').inner_text()
  ctx.set_offline(True);page.reload();page.wait_for_selector('#rows tr');change('wind',5);assert page.locator('#total').inner_text()=='5'
  for row in page.locator('#rows tr').all():row.click()
+ # Check three independent perk slots and final-value overrides while offline.
+ page.locator('#rows tr').first.click()
+ page.locator('#edit').click();page.get_by_label('Accuracy',exact=True).fill('110');page.locator('#save').click()
+ assert float(page.locator('#total').inner_text())>5
+ page.locator('#perks').click()
+ for i in range(3):
+  page.get_by_label('Perk slot').select_option(str(i))
+  page.get_by_label('Perk name').fill('Slot '+str(i))
+  page.get_by_label('Accuracy',exact=True).fill('35')
+ page.locator('#save').click()
+ assert page.locator('#perks').inner_text()=='Perks 3/3'
+ page.locator('#edit').click();acc=page.get_by_label('Accuracy',exact=True)
+ assert acc.input_value()=='110' and acc.get_attribute('placeholder')=='105'
+ acc.fill('');page.locator('#save').click();page.reload();page.wait_for_selector('#rows tr')
+ page.locator('#edit').click();assert page.get_by_label('Accuracy',exact=True).get_attribute('placeholder')=='105'
+ page.locator('#close').click();page.get_by_role('button',name='Bag 1',exact=True).click()
+ assert page.locator('#perks').inner_text()=='Perks 0/3'
  assert not errors,errors
  print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()

@@ -21,3 +21,7 @@ test('Analytical integration agrees with 100000-step independent midpoint integr
  let sum=0;for(let i=0;i<100000;i++){const t=(i+.5)/100000,rad=angle*Math.PI/180;sum+=wind/Math.hypot(k*wind*Math.sin(rad)*t,1-k*wind*Math.cos(rad)*t)/100000}
  near(r.final,sum,1e-6);near(Math.hypot(r.lateral,r.longitudinal),r.final);near(r.extra,r.final-wind)}});
 test('Singular and invalid paths have safe output',()=>{assert.ok(run({dynamic:true,wind:200}).error);assert.ok(run({dynamic:true,wind:200,angle:1e-7}).error);assert.ok(run({accuracy:-1}).error);assert.ok(run({wind:Infinity}).error)});
+test('Perk accuracy extrapolates until physical width becomes nonpositive',()=>{
+ const r=run({accuracy:110}); near(r.final,10*(input.intercept-100*input.coefficient)/(input.intercept-110*input.coefficient));
+ assert.ok(run({accuracy:160}).error)
+});

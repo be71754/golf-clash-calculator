@@ -1,4 +1,4 @@
-# Fairway Wind · V1.0.0
+# Fairway Wind · V1.1.0
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -42,3 +42,9 @@ With integration disabled the final magnitude is Q. Additional rings equal final
 No build or runtime dependencies. Serve this directory with Python 3 using `python -m http.server 8175`, and open localhost:8175. Run `node --test tests/*.test.mjs` for calculation tests. Install Python Playwright and Chromium for the browser suite. With the server running, execute `CHROMIUM=/path/to/chromium python tests/browser.py`. Set CALCULATOR_URL to test a project subpath. Browser tests use a disposable profile and exercise offline reload and persistence.
 
 Publish the root of the main branch with GitHub Settings → Pages → Deploy from a branch → main → /(root). The .nojekyll file enables ordinary static hosting. The HTTPS project address uses the owner's github.io host and /golf-clash-calculator/. For new releases update the service worker cache version and asset list and update the changelog. Existing users can apply a waiting update using the footer. engine.mjs is independent of the UI and can be extended and tested separately.
+
+## Bag perks
+
+Select Perks on a bag and enter the name and signed changes shown on your perk card. Each of the three slots (Star, Tri and Shield) can affect multiple club categories. Switch the category or slot before saving to enter more effects. Clear this slot unequips a perk. Bonuses and penalties add in stat units and effective stats floor at zero. Power and accuracy feed the wind model. Other stats appear in Edit club. Manual overrides represent final stats and take precedence over perk adjustments. Existing bags and backups load with empty slots.
+
+Accuracy above 100 extrapolates the experimental ring-width equation. If its predicted width becomes nonpositive, the calculator displays an out-of-model message. No level-specific perk values are prefilled. Source: [Golf Clash perk types](https://playdemic.helpshift.com/hc/en/6-golf-clash/faq/1478-what-are-perks-in-golf-clash/).
