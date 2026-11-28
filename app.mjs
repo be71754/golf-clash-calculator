@@ -73,11 +73,11 @@ function renderSpin(distance,pull){
  const rollout=estimateRollout(distance);
  const remaining=$('remaining');
  const useEstimate=remaining.value===''&&!remaining.validity.badInput;
- remaining.placeholder=fmt(rollout.total);
+ remaining.placeholder=fmt(rollout.firstToSecond);
  $('rolloutEstimate').textContent=fmt(rollout.total)+' yd total · '+fmt(rollout.firstToSecond)+' yd first to second bounce · '+fmt(rollout.afterSecond)+' yd after second bounce';
- const {landingAngle,side,windSpin}=spinCorrections({
+ const {landingAngle,lateralOffset,side,windSpin}=spinCorrections({
   distance,lateralYards:pull.windLateralYards,longitudinalYards:pull.windLongitudinalYards,
-  remaining:useEstimate ? rollout.total : remaining.valueAsNumber,finishError:$('finishError').valueAsNumber
+  remaining:useEstimate ? rollout.firstToSecond : remaining.valueAsNumber,finishError:$('finishError').valueAsNumber
  });
  $('landingAngle').textContent=landingAngle===null ? '—' : landingAngle.toFixed(2)+'°';
  const label=(value,negative,positive)=>{
@@ -85,6 +85,8 @@ function renderSpin(distance,pull){
   const bars=Number(Math.abs(value).toFixed(2));
   return bars===0 ? '0 bars' : (value<0 ? negative : positive)+' '+bars+(bars===1?' bar':' bars');
  };
+ $('landingOffsetYards').textContent=lateralOffset===null ? '—'
+  : lateralOffset===0 ? '0 yd' : fmt(Math.abs(lateralOffset))+' yd '+(lateralOffset<0?'left':'right');
  $('landingSpin').textContent=label(side,'Left','Right');
  $('windSpin').textContent=label(windSpin,'Remove backspin or add topspin','Add backspin');
 }

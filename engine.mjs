@@ -47,14 +47,16 @@ export function estimateRollout(distance) {
 // displacement at touchdown but leaves a downwind velocity component.
 export function spinCorrections({distance, lateralYards, longitudinalYards, remaining, finishError}) {
  if (!(distance>0) || !Number.isFinite(distance))
-  return {landingAngle:null, side:null, windSpin:null};
+  return {landingAngle:null, lateralOffset:null, side:null, windSpin:null};
 
  const forward=distance+longitudinalYards;
  const slope=forward>0 ? lateralYards/forward : NaN;
+ const lateralOffset=slope===0 ? 0 : slope*remaining;
+ const hasOffset=Number.isFinite(lateralOffset) && (slope===0 || remaining>=0);
  return {
   landingAngle:Number.isFinite(slope) ? Math.atan(slope)*180/Math.PI : null,
-  side:Number.isFinite(slope) && (slope===0 || Number.isFinite(remaining)&&remaining>=0)
-   ? (slope===0 ? 0 : -slope*remaining/(0.00066*distance)) : null,
+  lateralOffset:hasOffset ? lateralOffset : null,
+  side:hasOffset ? (lateralOffset===0 ? 0 : -lateralOffset/(0.00066*distance)) : null,
   windSpin:Number.isFinite(finishError) ? finishError/(0.01*distance) : null
  };
 }

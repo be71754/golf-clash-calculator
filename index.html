@@ -7,12 +7,12 @@
 <section class="card result"><div><h2 id="selected"></h2><small>Corrected pull · rings</small></div><strong id="total"></strong></section><section class="card"><h2>Pull details</h2><dl id="metrics"></dl></section><section class="card spin-card" aria-labelledby="spin-title">
 <h2 id="spin-title">Spin corrections</h2>
 <div class="spin-inputs">
-<label>Post-landing yards · override<input id="remaining" type="number" min="0" step="any" inputmode="decimal"></label>
+<label>First to second bounce · yd override<input id="remaining" type="number" min="0" step="any" inputmode="decimal"></label>
 <label>Measured finish error · yd<input id="finishError" type="number" step="any" inputmode="decimal"></label>
 </div>
-<p><small>Estimated landing heading <strong id="landingAngle">—</strong> (right +, left −). Sidespin uses estimated post-landing travel unless you enter an override. Enter a measured long (+) or short (−) miss for top/backspin.</small></p>
+<p><small>Estimated landing heading <strong id="landingAngle">—</strong> (right +, left −). Sideways offset at the second bounce <strong id="landingOffsetYards">—</strong>. Enter a measured long (+) or short (−) miss for top/backspin.</small></p>
 <p><small>Estimated rollout · <span id="rolloutEstimate"></span></small></p>
-<table class="spin-chart"><thead><tr><th scope="col">Landing · sidespin</th><th scope="col">Head/tailwind · top/backspin</th></tr></thead>
+<table class="spin-chart"><thead><tr><th scope="col">Landing · modeled sidespin</th><th scope="col">Head/tailwind · top/backspin</th></tr></thead>
 <tbody><tr><td id="landingSpin">—</td><td id="windSpin">—</td></tr></tbody></table>
-</section><footer>Experimental model · V1.2.2 <span id="status"></span></footer>
+</section><footer>Experimental model · V1.2.3 <span id="status"></span></footer>
 <dialog id="dialog"><form id="form"><div class="bar"><h2 id="title"></h2><button type="button" id="close">Close</button></div><div id="fields"></div><p id="err" role="alert"></p><button id="save">Save changes</button></form></dialog><script type="module" src="./app.mjs"></script></main></body></html>

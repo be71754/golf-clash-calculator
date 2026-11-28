@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.2.3 · 2026-11-28
+
+Show the sideways offset in yards at the second bounce and use that distance for sidespin.
+
 ## V1.2.2 · 2026-11-28
 
 Estimate post-landing travel from carry and show the two bounce segments. Use the estimate by default for sidespin.
