@@ -52,11 +52,13 @@ export function spinCorrections({distance, lateralYards, longitudinalYards, rema
  const forward=distance+longitudinalYards;
  const slope=forward>0 ? lateralYards/forward : NaN;
  const lateralOffset=slope===0 ? 0 : slope*remaining;
+ const topBackYardsPerBar=0.01*distance;
+ const sideYardsPerBar=0.66*topBackYardsPerBar;
  const hasOffset=Number.isFinite(lateralOffset) && (slope===0 || remaining>=0);
  return {
   landingAngle:Number.isFinite(slope) ? Math.atan(slope)*180/Math.PI : null,
   lateralOffset:hasOffset ? lateralOffset : null,
-  side:hasOffset ? (lateralOffset===0 ? 0 : -lateralOffset/(0.00066*distance)) : null,
-  windSpin:Number.isFinite(finishError) ? finishError/(0.01*distance) : null
+  side:hasOffset ? (lateralOffset===0 ? 0 : -lateralOffset/sideYardsPerBar) : null,
+  windSpin:Number.isFinite(finishError) ? finishError/topBackYardsPerBar : null
  };
 }

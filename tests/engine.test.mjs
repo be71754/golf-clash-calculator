@@ -37,7 +37,7 @@ test('On-line landing can still require sidespin when arrival heading is angled'
  const r=spinCorrections(input);
  near(r.landingAngle,Math.atan(0.01)*180/Math.PI);
  near(r.lateralOffset,0.08);
- near(r.side,-0.08/0.0792);
+ near(r.side,-0.08/0.792);
  near(r.windSpin,0.3);
  near(spinCorrections({...input,lateralYards:-1.2}).side,-r.side);
  assert.equal(spinCorrections({...input,remaining:NaN}).side,null);
@@ -49,5 +49,12 @@ test('Rollout uses 33% of carry with a 40/60 bounce split',()=>{
  near(r.total,39.6);
  near(r.firstToSecond,15.84);
  near(r.afterSecond,23.76);
- near(spinCorrections({distance:120,lateralYards:1.2,longitudinalYards:0,remaining:r.firstToSecond}).side,-2);
+ near(spinCorrections({distance:120,lateralYards:1.2,longitudinalYards:0,remaining:r.firstToSecond}).side,-0.2);
+});
+
+test('At 245 yards sidespin uses 66% of 2.45 yards per top/backspin bar',()=>{
+ const r=spinCorrections({distance:245,lateralYards:34.3,longitudinalYards:0,remaining:10,finishError:2.45});
+ near(r.lateralOffset,1.4);
+ near(r.side,-1.4/1.617);
+ near(r.windSpin,1);
 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.2.4 · 2026-11-28
+
+Correct sidespin to 66% of the top/backspin yards per bar.
+
 ## V1.2.3 · 2026-11-28
 
 Show the sideways offset in yards at the second bounce and use that distance for sidespin.
