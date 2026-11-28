@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.2.2 · 2026-11-28
+
+Estimate post-landing travel from carry and show the two bounce segments. Use the estimate by default for sidespin.
+
 ## V1.2.1 · 2026-11-28
 
 Estimate landing heading from the ring pull and convert it to sidespin using bounce-to-cup distance. Use measured finish error for top/backspin.

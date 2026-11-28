@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,referenceWindPerRing,spinCorrections} from './engine.mjs';
+import {calculate,categories,normalize,referenceWindPerRing,spinCorrections,estimateRollout} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -70,9 +70,14 @@ for(const id of ['remaining','finishError'])$(id).oninput=()=>{
 };
 
 function renderSpin(distance,pull){
+ const rollout=estimateRollout(distance);
+ const remaining=$('remaining');
+ const useEstimate=remaining.value===''&&!remaining.validity.badInput;
+ remaining.placeholder=fmt(rollout.total);
+ $('rolloutEstimate').textContent=fmt(rollout.total)+' yd total · '+fmt(rollout.firstToSecond)+' yd first to second bounce · '+fmt(rollout.afterSecond)+' yd after second bounce';
  const {landingAngle,side,windSpin}=spinCorrections({
   distance,lateralYards:pull.windLateralYards,longitudinalYards:pull.windLongitudinalYards,
-  remaining:$('remaining').valueAsNumber,finishError:$('finishError').valueAsNumber
+  remaining:useEstimate ? rollout.total : remaining.valueAsNumber,finishError:$('finishError').valueAsNumber
  });
  $('landingAngle').textContent=landingAngle===null ? '—' : landingAngle.toFixed(2)+'°';
  const label=(value,negative,positive)=>{

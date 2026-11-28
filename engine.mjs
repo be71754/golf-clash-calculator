@@ -37,6 +37,12 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
 
+export function estimateRollout(distance) {
+ const total=0.33*distance;
+ const firstToSecond=0.4*total;
+ return {total,firstToSecond,afterSecond:total-firstToSecond};
+}
+
 // With constant horizontal wind acceleration, an upwind aim cancels
 // displacement at touchdown but leaves a downwind velocity component.
 export function spinCorrections({distance, lateralYards, longitudinalYards, remaining, finishError}) {

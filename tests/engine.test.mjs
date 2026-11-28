@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculate,categories,spinCorrections} from '../engine.mjs';
+import {calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
 const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0,dynamic:false,reference:240,intercept:.25,coefficient:.001666666};
 const run=(x={})=>calculate({...input,...x});
 function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
@@ -41,4 +41,12 @@ test('On-line landing can still require sidespin when arrival heading is angled'
  near(spinCorrections({...input,lateralYards:-1.2}).side,-r.side);
  assert.equal(spinCorrections({...input,remaining:NaN}).side,null);
  assert.equal(spinCorrections({...input,lateralYards:0,remaining:NaN}).side,0);
+});
+
+test('Rollout uses 33% of carry with a 40/60 bounce split',()=>{
+ const r=estimateRollout(120);
+ near(r.total,39.6);
+ near(r.firstToSecond,15.84);
+ near(r.afterSecond,23.76);
+ near(spinCorrections({distance:120,lateralYards:1.2,longitudinalYards:0,remaining:r.total}).side,-5);
 });

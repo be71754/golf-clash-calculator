@@ -1,4 +1,4 @@
-# Fairway Wind · V1.2.1
+# Fairway Wind · V1.2.2
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -54,3 +54,5 @@ B is reference MPH per ring at 100 accuracy. Rough irons use 2 from player calib
 ## Spin corrections
 
 The landing heading uses the wind displacement that the ring pull cancels. The experimental approximation assumes constant horizontal acceleration, the first bounce on the original line, and rollout initially following the landing heading. Divide sideways wind displacement by carry plus longitudinal wind displacement to get the landing slope. Multiply by bounce-to-cup yards to estimate sideways finish travel, then divide by 0.066% of carry per side bar. Top/backspin converts a measured long or short finish error using 1% of carry per bar.
+
+The default post-landing distance is 33% of first-bounce carry for every club. Under the assumed 2.0/5.0 guide split, 40% of that distance is from first to second bounce and 60% is after the second bounce. Sidespin uses the entire estimated travel unless an override is entered. These percentages are model assumptions.
