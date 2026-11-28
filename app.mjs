@@ -1,4 +1,4 @@
-import {calculate,categories,normalize} from './engine.mjs';
+import {calculate,categories,normalize,referenceWindPerRing} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -26,7 +26,7 @@ function valid(s){
   const p=s.settings;
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
   typeof p.dynamic==='boolean'&&bounded(p.sensitivity,0,1)&&integer(p.precision,0,4)&&p.balls.length===6&&p.balls.every(v=>bounded(v,0))&&
-  keys.every(k=>{const [ref,i,c]=p.model[k];return bounded(ref,Number.MIN_VALUE)&&bounded(c,0)&&Number.isFinite(i)&&i>100*c})&&
+  keys.every(k=>{const [ref,i,c,ratio=referenceWindPerRing(k)]=p.model[k];return bounded(ratio,Number.MIN_VALUE)&& bounded(ref,Number.MIN_VALUE)&&bounded(c,0)&&Number.isFinite(i)&&i>100*c})&&
   s.bags.length===5&&s.bags.every(b=>validPerks(b.perks)&&keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
   [x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0))&&
   (x.min===null||x.min<=(x.overrides.power??club.power[x.level-1]))}));
@@ -47,8 +47,8 @@ function clubInfo(key){
 }
 const fmt=v=>v==null?'—':Number(v.toFixed(s.settings.precision)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:4});
 function compute(key,distance,accuracy){
- const [reference,intercept,coefficient]=s.settings.model[key];
- return calculate({distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
+ return calculate({category:key,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -143,9 +143,9 @@ function settings(p=structuredClone(s.settings)){
  const sensitivity=field('Lateral elevation sensitivity · 0–1','number',p.sensitivity);
  const precision=field('Display decimal places','',p.precision,[0,1,2,3,4]);
  const category=field('Category calibration','',keys.indexOf(s.key),keys.map(k=>categories[k][0]));
- let k=s.key;const params=['Reference maximum · yd','Intercept','Accuracy coefficient'].map((n,i)=>field(n,'number',p.model[k][i]));
+ let k=s.key;const modelValue=i=>p.model[k][i]??(i===3?referenceWindPerRing(k):undefined);const params=['Reference maximum · yd','Intercept','Accuracy coefficient','MPH per ring at 100 accuracy and reference distance'].map((n,i)=>field(n,'number',modelValue(i)));
  const readModel=()=>{p.model[k]=params.map(e=>e.valueAsNumber)};
- category.onchange=()=>{readModel();k=keys[+category.value];params.forEach((e,i)=>e.value=p.model[k][i])};
+ category.onchange=()=>{readModel();k=keys[+category.value];params.forEach((e,i)=>e.value=modelValue(i))};
  const balls=p.balls.map((v,i)=>field('P'+i+' distance bonus · %','number',v));
  btn(fields,'Restore default settings',()=>settings(defaults()));
  btn(fields,'Export backup',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fairway-bags.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});

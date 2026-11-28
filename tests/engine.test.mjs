@@ -4,8 +4,8 @@ import {calculate,categories} from '../engine.mjs';
 const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0,dynamic:false,reference:240,intercept:.25,coefficient:.001666666};
 const run=(x={})=>calculate({...input,...x});
 function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
-for(const [name,,reference,intercept,coefficient] of Object.values(categories))
- test(name+' at reference maximum',()=>near(run({distance:reference,reference,intercept,coefficient}).final,10));
+for(const [category,[name,,reference,intercept,coefficient]] of Object.entries(categories))
+ test(name+' at reference maximum',()=>near(run({category,distance:reference,reference,intercept,coefficient}).final,['roughirons','sandwedges'].includes(category)?5:10));
 test('Zero accuracy, half distance and over maximum',()=>{
  near(run({accuracy:0}).final,3.333,0.001);near(run({reference:90,distance:45,intercept:.1397,coefficient:.000875}).final,5);near(run({distance:271}).final,11.292,.001)});
 test('Zero wind and zero distance',()=>{for(const p of [{distance:0},{wind:0}]){const r=run({...p,dynamic:true});assert.equal(r.final,0);assert.equal(r.pull,null)}});
@@ -24,4 +24,10 @@ test('Singular and invalid paths have safe output',()=>{assert.ok(run({dynamic:t
 test('Perk accuracy extrapolates until physical width becomes nonpositive',()=>{
  const r=run({accuracy:110}); near(r.final,10*(input.intercept-100*input.coefficient)/(input.intercept-110*input.coefficient));
  assert.ok(run({accuracy:160}).error)
+});
+
+test('Recovery club ratio scales linearly and supports calibration',()=>{
+ near(run({category:'roughirons',distance:67.5,reference:135}).baseline,2.5);
+ near(run({category:'sandwedges',mphPerRing:1}).baseline,10);
+ assert.ok(run({mphPerRing:0}).error);
 });

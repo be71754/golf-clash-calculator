@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.1.1 · 2026-11-28
+
+Calibrate rough iron and provisionally sand wedge to 2 MPH per ring. Each category has an editable reference MPH per ring.
+
 ## V1.1.0 · 2026-11-28
 
 Three configurable perk slots per bag, signed stat changes per club category, and accuracy overrides above 100.

@@ -4,16 +4,19 @@ export const categories = {
  wedges:['Wedge',0,45,.137,.001033], roughirons:['Rough iron',0,135,.2988,.00159],
  sandwedges:['Sand wedge',0,120,.3339,.00175]
 };
+export function referenceWindPerRing(category) {
+ return category==='roughirons'||category==='sandwedges' ? 2 : 1;
+}
 export const normalize = a => ((a % 360) + 360) % 360;
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, mphPerRing=referenceWindPerRing(category)}) {
  const fail = error => ({error});
- if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient].every(Number.isFinite) ||
- accuracy<0 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||
+ if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
+ mphPerRing<=0 || accuracy<0 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||
  intercept<=100*coefficient || sensitivity<0 || sensitivity>1 || elevation<-.5 || elevation>1) return fail('Check inputs');
  const k=(intercept-coefficient*accuracy)/10;
  if(k<=0)return fail('Accuracy exceeds ring model');
  const divisor=10*k/(intercept-100*coefficient), multiplier=distance/reference;
- const baseline=wind/divisor*multiplier, theta=normalize(angle)*Math.PI/180;
+ const baseline=wind/mphPerRing/divisor*multiplier, theta=normalize(angle)*Math.PI/180;
  const lateral=baseline*Math.sin(theta)*(1+elevation*sensitivity);
  const longitudinal=baseline*Math.cos(theta)*(1+elevation);
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
