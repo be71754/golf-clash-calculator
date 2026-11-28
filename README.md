@@ -1,1 +1,44 @@
-# golf-clash-calculator
+# Fairway Wind · V1.0.0
+
+An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
+
+## During play
+
+Choose one of five bags and tap a club row. Edit club selects the club and level and accepts optional stat overrides. Blank overrides use the dataset. Enter the displayed wind in mph. Wind angle is the direction it blows toward, clockwise from the shot line. Green shows the wind and copper shows the actual pull. At 0° wind the pull arrow points back toward the tee.
+
+Min through Full interpolate between the bag slot's minimum and individual club power, both scaled for the ball. Max uses the ball-scaled category reference maximum. Selected uses the slider across each club's own range. Manual yards override the selected club only and represent actual yards, already including any ball benefit. Moving the distance slider clears manual yardages in the active bag. Power-ball selection never scales a manually entered distance twice. Full and Max can coincide. All rows display final rings.
+
+Settings contains calibration, integration, decimal places and JSON backup/restore. Export includes all five bags and preferences. Import validates the backup before replacement. Restore default settings followed by Save resets experimental settings while retaining bags. Local storage is device- and browser-specific. Export before clearing website data.
+
+## Installation
+
+Open the deployed HTTPS project page in Safari. Use Share → Add to Home Screen, enable Open as Web App if offered, then Add. Open the icon on each device while online and wait for “Offline ready”. Use Settings → Export backup and import the file on the second device to transfer bags. Desktop browsers can open the URL directly or use their install action.
+
+## Model
+
+The engine uses JavaScript double precision. Only presentation rounds values. With category intercept I, positive coefficient C, accuracy A, reference maximum H, actual distance D and wind W:
+
+    k = (I − C A) / 10
+    M = (I − C A) / (I − 100 C)
+    R = (W / M) (D / H)
+    L = R sin(θ) (1 + E S)
+    G = R cos(θ) (1 + E)
+    Q = hypot(L,G)
+
+θ is converted to radians, E is fractional elevation and S defaults to zero. Starting width is kD. Define a=kL, b=kG and h=hypot(a,b). Relative width at t is hypot(at,1−bt). Ending width equals starting width times relative width at 1. With integration enabled, the integral of Q divided by relative width over [0,1] equals Q/h times log((1+end+h)/(1+end−h)), where end is relative width at 1. The implementation rationalizes the denominator and uses log1p for numerical stability. For h ≤ 1e−10 the limiting value Q is used. A closest approach below 1e−7 of the original distance suppresses the integrated result and displays a tee warning. Zero wind/distance produces zero rings and an undefined bearing shown as a dash.
+
+With integration disabled the final magnitude is Q. Additional rings equal final minus Q, isolating ring resizing from elevation. The physical target movement opposes (L,G). Signed displayed components are minus (L,G) multiplied by final/Q. Positive components mean right and forward. Pull bearing adds 180° to atan2(L,G) and wraps clockwise into [0°,360°). Angle change is signed relative to the uncorrected opposite bearing. A pure crosswind can have a small dynamic size correction even when elevation has no effect.
+
+## Source and verification record
+
+- All 61 clubs and 446 club-level records in the seven Golf Clash Notebook category files are included, with the six supplied stats per level. Includes starter clubs and five Golden clubs. Stats are factual extracts with the original MIT notice in NOTEBOOK-LICENSE. Completeness is relative to the source snapshot. Current game inventories, special-event clubs and subsequent balance changes require in-game verification. [Pinned source](https://github.com/golf-clash-notebook/golf-clash-notebook.github.io/tree/484e5f890fa84c59a2bd445cda8e9b1ca106f388/modules/site/src/main/resources/microsite/data/clubs).
+- Category reference maxima (240, 180, 135, 90, 45, 135, 120 yd) agree with Notebook's Club.scala. Legacy P0–P5 bonuses (0, 3, 5, 7, 10, 13%) agree with its wind.scala. [Club categories and ball model](https://github.com/golf-clash-notebook/golf-clash-notebook.github.io/tree/484e5f890fa84c59a2bd445cda8e9b1ca106f388/modules/site/src/main/scala/golfclash/notebook).
+- Default minimums of 180, 135, 90 and 45 yd for driver through short iron follow the [community distance discussion](https://www.reddit.com/r/GolfClash/comments/hqhci9/). Notebook's chart uses an approximate 0.66 for long irons (89.1 yd). For wedges, rough irons and sand wedges the app uses zero as a modeling endpoint. Notebook uses quarter-power as a chart sampling point. Physical lower bounds for these three categories remain unverified. Edit club permits changing the minimum in each bag.
+- [Original community ring measurements](https://www.reddit.com/r/GolfClash/comments/dse44t/ring_size_yard_technical/) match the supplied seven intercepts and coefficients. The source uses signed negative slopes and measures a ten-ring bullseye. Our formula subtracts the positive slope magnitude, then divides by ten. The discussion supports physical width measurements. Accuracy normalization, longitudinal elevation weighting and dynamic pull integration are experimental game models.
+- Mathematical and browser tests validate implementation. Actual landing accuracy, elevation behavior, and the wind model need measured shots. Spin, secondary wind, curl effects and rollout prediction are outside V1. Club spin, curl and guide values are available as reference in Edit club.
+
+## Development, tests and hosting
+
+No build or runtime dependencies. Serve this directory with Python 3 using `python -m http.server 8175`, and open localhost:8175. Run `node --test tests/*.test.mjs` for calculation tests. Install Python Playwright and Chromium for the browser suite. With the server running, execute `CHROMIUM=/path/to/chromium python tests/browser.py`. Set CALCULATOR_URL to test a project subpath. Browser tests use a disposable profile and exercise offline reload and persistence.
+
+Publish the root of the main branch with GitHub Settings → Pages → Deploy from a branch → main → /(root). The .nojekyll file enables ordinary static hosting. The HTTPS project address uses the owner's github.io host and /golf-clash-calculator/. For new releases update the service worker cache version and asset list and update the changelog. Existing users can apply a waiting update using the footer. engine.mjs is independent of the UI and can be extended and tested separately.

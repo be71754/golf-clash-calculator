@@ -1,0 +1,45 @@
+"""Run against a local static server using Playwright and system Chromium."""
+import os,tempfile
+from playwright.sync_api import sync_playwright
+url=os.getenv('CALCULATOR_URL','http://127.0.0.1:8175/')
+with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
+ def launch():
+  return pw.chromium.launch_persistent_context(profile,executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'],accept_downloads=True)
+ ctx=launch(); page=ctx.pages[0]; errors=[]
+ page.on('pageerror',lambda exc:errors.append(str(exc)))
+ page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 else None)
+ page.goto(url);page.wait_for_selector('#rows tr')
+ for width,height in [(320,568),(390,844),(768,1024),(1440,900)]:
+  page.set_viewport_size(dict(width=width,height=height))
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), (width,page.evaluate('document.documentElement.scrollWidth'))
+  assert page.locator('#rows tr').count()==7
+ def change(id,value):page.locator('#'+id).fill(str(value))
+ before=page.locator('#rows td:nth-child(6)').all_text_contents()
+ change('wind',19)
+ after=page.locator('#rows td:nth-child(6)').all_text_contents()
+ assert all(a!=b for a,b in zip(before,after))
+ for i,b in enumerate(page.locator('#dial button').all()):
+  b.click();assert float(page.locator('#angle').input_value())==22.5*i
+ for b in page.locator('#quick button').all():
+  b.click();assert int(page.locator('#elevation').input_value())==int(b.inner_text().strip('%'))
+ change('angle',45.5);page.locator('#ball').select_option('5')
+ for id in ['distance','elevation']:
+  el=page.locator('#'+id);el.focus();el.press('Home');el.press('ArrowRight')
+ change('yards',271);assert page.locator('#pct').inner_text()!='100%'
+ page.get_by_role('button',name='Bag 2',exact=True).click();page.locator('#edit').click()
+ page.get_by_label('Club',exact=True).select_option('2');page.get_by_label('Level',exact=True).select_option('0')
+ assert page.get_by_label('Accuracy',exact=True).get_attribute('placeholder')=='0'
+ page.get_by_label('Accuracy',exact=True).fill('100');page.locator('#save').click()
+ page.locator('#settings').click();page.get_by_label('Dynamic ring sizes').uncheck();page.locator('#save').click()
+ change('wind',10);change('yards',240);change('elevation',0);assert page.locator('#total').inner_text()=='10'
+ page.locator('#settings').click()
+ with page.expect_download() as dl:page.get_by_text('Export backup',exact=True).click()
+ backup=dl.value.path();page.get_by_label('Import backup',exact=False).set_input_files(backup)
+ page.wait_for_function('navigator.serviceWorker.controller !== null');ctx.close()
+ ctx=launch();page=ctx.pages[0];page.goto(url);page.wait_for_selector('#rows tr')
+ assert page.locator('#bags .active').inner_text()=='Bag 2' and 'Extra Mile' in page.locator('#selected').inner_text()
+ ctx.set_offline(True);page.reload();page.wait_for_selector('#rows tr');change('wind',5);assert page.locator('#total').inner_text()=='5'
+ for row in page.locator('#rows tr').all():row.click()
+ assert not errors,errors
+ print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
+ ctx.close()

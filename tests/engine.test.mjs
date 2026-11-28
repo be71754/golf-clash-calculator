@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {calculate,categories} from '../engine.mjs';
+const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0,dynamic:false,reference:240,intercept:.25,coefficient:.001666666};
+const run=(x={})=>calculate({...input,...x});
+function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
+for(const [name,,reference,intercept,coefficient] of Object.values(categories))
+ test(name+' at reference maximum',()=>near(run({distance:reference,reference,intercept,coefficient}).final,10));
+test('Zero accuracy, half distance and over maximum',()=>{
+ near(run({accuracy:0}).final,3.333,0.001);near(run({reference:90,distance:45,intercept:.1397,coefficient:.000875}).final,5);near(run({distance:271}).final,11.292,.001)});
+test('Zero wind and zero distance',()=>{for(const p of [{distance:0},{wind:0}]){const r=run({...p,dynamic:true});assert.equal(r.final,0);assert.equal(r.pull,null)}});
+test('Cardinal wind and opposite pull',()=>{for(const angle of [0,90,180,270])near(run({angle}).pull,(angle+180)%360)});
+test('Headwind and tailwind integrate with correct sign',()=>{assert.ok(run({dynamic:true}).final>10);assert.ok(run({dynamic:true,angle:180}).final<10)});
+test('Directional elevation and mirror symmetry',()=>{
+ near(run({angle:90,elevation:.5}).final,10);near(run({elevation:.5}).longitudinal,-15);
+ const r=run({angle:45,elevation:.5}),m=run({angle:315,elevation:.5});near(r.pull,213.690067526);near(r.lateral,-m.lateral);near(r.delta,-m.delta);
+ near(run({angle:90,elevation:.5,sensitivity:.5}).final,12.5)});
+test('Analytical integration agrees with 100000-step independent midpoint integration',()=>{
+ for(const [angle,wind] of [[0,10],[180,10],[90,60],[357,170],[45,20]]){
+ const r=run({angle,wind,dynamic:true}),k=(input.intercept-100*input.coefficient)/10;
+ let sum=0;for(let i=0;i<100000;i++){const t=(i+.5)/100000,rad=angle*Math.PI/180;sum+=wind/Math.hypot(k*wind*Math.sin(rad)*t,1-k*wind*Math.cos(rad)*t)/100000}
+ near(r.final,sum,1e-6);near(Math.hypot(r.lateral,r.longitudinal),r.final);near(r.extra,r.final-wind)}});
+test('Singular and invalid paths have safe output',()=>{assert.ok(run({dynamic:true,wind:200}).error);assert.ok(run({dynamic:true,wind:200,angle:1e-7}).error);assert.ok(run({accuracy:-1}).error);assert.ok(run({wind:Infinity}).error)});

@@ -1,0 +1,34 @@
+export const categories = {
+ drivers:['Driver',180,240,.25,.001666666], woods:['Wood',135,180,.209,.00139],
+ longirons:['Long iron',90,135,.1919,.001395], shortirons:['Short iron',45,90,.1397,.000875],
+ wedges:['Wedge',0,45,.137,.001033], roughirons:['Rough iron',0,135,.2988,.00159],
+ sandwedges:['Sand wedge',0,120,.3339,.00175]
+};
+export const normalize = a => ((a % 360) + 360) % 360;
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient}) {
+ const fail = error => ({error});
+ if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient].every(Number.isFinite) ||
+ accuracy<0 || accuracy>100 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||
+ intercept<=100*coefficient || sensitivity<0 || sensitivity>1 || elevation<-.5 || elevation>1) return fail('Check inputs');
+ const k=(intercept-coefficient*accuracy)/10;
+ const divisor=10*k/(intercept-100*coefficient), multiplier=distance/reference;
+ const baseline=wind/divisor*multiplier, theta=normalize(angle)*Math.PI/180;
+ const lateral=baseline*Math.sin(theta)*(1+elevation*sensitivity);
+ const longitudinal=baseline*Math.cos(theta)*(1+elevation);
+ const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
+ const length=Math.hypot(a,b), end=Math.hypot(a,1-b);
+ const t=length ? Math.max(0,Math.min(1,(b/length)/length)) : 0;
+ if (dynamic && Math.hypot(a*t,1-b*t)<1e-7) return fail('Pull reaches tee');
+ // Integral of inverse distance along a straight segment, expressed using endpoint distances.
+ // The rationalized gap avoids cancellation when a segment nearly crosses the tee.
+ let final=q;
+ if(dynamic && length>1e-10){
+   const numerator=b>1 ? a*(a/(end+(b-1))) : end+(1-b);
+   const gap=2*numerator/(1+end+length);
+   final=q*Math.log1p(2*length/gap)/length;
+ }
+ const pull=q ? normalize(Math.atan2(-lateral,-longitudinal)*180/Math.PI) : null;
+ const result={baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
+ extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
+ return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
+}

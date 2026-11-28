@@ -1,0 +1,126 @@
+import {calculate,categories,normalize} from './engine.mjs';
+const db=await (await fetch('./clubs.json')).json();
+const keys=Object.keys(categories), $=id=>document.getElementById(id);
+const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
+const defaults=()=>({dynamic:true,sensitivity:0,precision:2,balls:[0,3,5,7,10,13],
+ model:Object.fromEntries(keys.map(k=>[k,categories[k].slice(2)]))});
+const freshClub=()=>({club:1,level:1,overrides:{},min:null,yards:null});
+const fresh=()=>({version:1,bag:0,key:'drivers',wind:10,angle:0,elevation:0,ball:0,pct:100,settings:defaults(),
+ bags:Array.from({length:5},()=>Object.fromEntries(keys.map(k=>[k,freshClub()])))});
+const bounded=(v,min,max=Infinity)=>Number.isFinite(v)&&v>=min&&v<=max;
+const integer=(v,min,max)=>Number.isInteger(v)&&bounded(v,min,max);
+function valid(s){
+ try{
+  const p=s.settings;
+  return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
+  typeof p.dynamic==='boolean'&&bounded(p.sensitivity,0,1)&&integer(p.precision,0,4)&&p.balls.length===6&&p.balls.every(v=>bounded(v,0))&&
+  keys.every(k=>{const [ref,i,c]=p.model[k];return bounded(ref,Number.MIN_VALUE)&&bounded(c,0)&&Number.isFinite(i)&&i>100*c})&&
+  s.bags.length===5&&s.bags.every(b=>keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
+  [x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0,['power','ballguide'].includes(n)?Infinity:100))&&
+  (x.min??categories[k][1])<=(x.overrides.power??club.power[x.level-1])}));
+ }catch{return false}
+}
+let s=fresh();
+try{const saved=JSON.parse(localStorage.getItem('fairway-v1'));if(valid(saved))s=saved}catch{}
+function persist(){try{localStorage.setItem('fairway-v1',JSON.stringify(s))}catch{$('status').textContent='Device storage unavailable'}}
+function btn(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b}
+function options(el,labels){el.replaceChildren(...labels.map((l,i)=>new Option(l,i)))}
+const slot=(key=s.key)=>s.bags[s.bag][key];
+function clubInfo(key){
+ const x=slot(key),c=db[key][x.club],factor=1+s.settings.balls[s.ball]/100;
+ const min=(x.min??categories[key][1])*factor,full=(x.overrides.power??c.power[x.level-1])*factor;
+ return {name:c.name,accuracy:x.overrides.accuracy??c.accuracy[x.level-1],min,full,
+ selected:x.yards??(min+(full-min)*s.pct/100)};
+}
+const fmt=v=>v==null?'—':Number(v.toFixed(s.settings.precision)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:4});
+function compute(key,distance,accuracy){
+ const [reference,intercept,coefficient]=s.settings.model[key];
+ return calculate({distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+}
+options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
+for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
+for(const e of [-20,-10,-5,0,5,10,20])btn($('quick'),(e>0?'+':'')+e+'%',()=>{s.elevation=e;update()});
+for(let i=0;i<16;i++){
+ const a=i*22.5,rad=a*Math.PI/180,b=btn($('dial'),'↑',()=>{s.angle=a;update()});
+ b.setAttribute('aria-label','Wind toward '+a+' degrees');b.title=a+'°';
+ Object.assign(b.style,{left:(50+42*Math.sin(rad))+'%',top:(50-42*Math.cos(rad))+'%',transform:'translate(-50%,-50%) rotate('+a+'deg)'});
+}
+for(const k of keys){
+ const tr=$('rows').insertRow();tr.tabIndex=0;tr.setAttribute('aria-label','Select '+categories[k][0]);
+ tr.onclick=()=>{s.key=k;update()};tr.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();tr.click()}};
+ for(let i=0;i<8;i++)tr.insertCell();
+}
+function update(){persist();render()}
+function render(){
+ for(const [i,k] of keys.entries()){
+  const c=clubInfo(k),row=$('rows').rows[i],ref=s.settings.model[k][0];
+  row.classList.toggle('active',k===s.key);row.cells[0].textContent=c.name.replace(/^(The |Beginner )/,'');row.cells[0].title=categories[k][0]+' · '+c.name+' L'+slot(k).level;
+  const distances=[0,.25,.5,.75,1].map(f=>c.min+(c.full-c.min)*f).concat(c.selected,ref*(1+s.settings.balls[s.ball]/100));
+  distances.forEach((d,j)=>{const r=compute(k,d,c.accuracy);row.cells[j+1].textContent=fmt(r.final);row.cells[j+1].title=fmt(d)+' yd · '+(r.error??'rings')});
+ }
+ const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
+ for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
+ const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
+ $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));
+ $('ev').textContent=s.elevation+'%';$('selected').textContent=c.name+' · L'+slot().level;$('total').textContent=r.error??fmt(r.final);
+ $('wa').style.transform='rotate('+s.angle+'deg)';$('pa').hidden=r.pull==null;$('pa').style.transform='rotate('+r.pull+'deg)';
+ [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
+ [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*22.5===normalize(s.angle)));
+ $('metrics').replaceChildren();
+ for(const [label,v,unit] of [['Baseline',r.baseline,''],['Size correction',r.extra,''],['Pull right (+)',r.lateral,''],['Pull forward (+)',r.longitudinal,''],['Pull bearing',r.pull,'°'],['Angle change',r.delta,'°'],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
+ const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=fmt(v)+(v==null?'':unit);$('metrics').append(dt,dd)}
+}
+for(const id of ['wind','angle','elevation','ball','distance','yards']){
+ $(id).oninput=()=>{const el=$(id);if(!el.validity.valid||el.value==='')return;
+ if(id==='yards')slot().yards=Number(el.value);
+ else if(id==='distance'){s.pct=Number(el.value);for(const k of keys)slot(k).yards=null}
+ else s[id]=Number(el.value);update()};
+ $(id).onblur=()=>{if(id==='yards')$('yards').value=Number(clubInfo(s.key).selected.toFixed(4));else if(['wind','angle'].includes(id))$(id).value=s[id]};
+}
+const fields=$('fields');
+function field(label,type,value,choices){
+ const lab=document.createElement('label'),el=document.createElement(choices?'select':'input');lab.textContent=label;el.setAttribute('aria-label',label);
+ if(choices)options(el,choices);else{el.type=type;el.step='any'}
+ el.value=value??'';lab.append(el);fields.append(lab);return el;
+}
+function open(title){$('title').textContent=title;fields.replaceChildren();$('err').textContent='';if(!$('dialog').open)$('dialog').showModal()}
+$('close').onclick=()=>$('dialog').close();
+let apply;
+$('form').onsubmit=e=>{e.preventDefault();try{const candidate=structuredClone(s);apply(candidate);if(!valid(candidate))throw Error('Check the values. Minimum must fit club power, and the accuracy divisor must stay positive.');s=candidate;update();$('dialog').close()}catch(err){$('err').textContent=err.message}};
+function editor(draft=structuredClone(slot())){
+ open('Edit '+categories[s.key][0]+' · Bag '+(s.bag+1));
+ const cat=db[s.key],c=cat[draft.club];
+ const club=field('Club','',draft.club,cat.map(c=>c.name)),level=field('Level','',draft.level-1,c.power.map((_,i)=>i+1));
+ club.onchange=()=>editor({...freshClub(),club:+club.value});
+ level.onchange=()=>editor({...draft,level:+level.value+1,overrides:{}});
+ const inputs=stats.map(n=>{const el=field(n==='ballguide'?'Ball guide':n[0].toUpperCase()+n.slice(1),'number',draft.overrides[n]);el.placeholder=c[n][draft.level-1]??'Unverified';return el});
+ const min=field('Minimum yards · P0','number',draft.min);min.placeholder=categories[s.key][1];
+ apply=state=>{draft.min=min.value===''?null:+min.value;draft.overrides={};inputs.forEach((el,i)=>{if(el.value!=='')draft.overrides[stats[i]]=+el.value});state.bags[state.bag][state.key]=draft};
+}
+$('edit').onclick=()=>editor();
+function settings(p=structuredClone(s.settings)){
+ open('Advanced settings');
+ const dyn=field('Dynamic ring sizes','checkbox','');dyn.checked=p.dynamic;
+ const sensitivity=field('Lateral elevation sensitivity · 0–1','number',p.sensitivity);
+ const precision=field('Display decimal places','',p.precision,[0,1,2,3,4]);
+ const category=field('Category calibration','',keys.indexOf(s.key),keys.map(k=>categories[k][0]));
+ let k=s.key;const params=['Reference maximum · yd','Intercept','Accuracy coefficient'].map((n,i)=>field(n,'number',p.model[k][i]));
+ const readModel=()=>{p.model[k]=params.map(e=>e.valueAsNumber)};
+ category.onchange=()=>{readModel();k=keys[+category.value];params.forEach((e,i)=>e.value=p.model[k][i])};
+ const balls=p.balls.map((v,i)=>field('P'+i+' distance bonus · %','number',v));
+ btn(fields,'Restore default settings',()=>settings(defaults()));
+ btn(fields,'Export backup',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fairway-bags.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+ const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=data;update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
+ apply=state=>{readModel();p.dynamic=dyn.checked;p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
+}
+$('settings').onclick=()=>settings();
+render();
+if('serviceWorker' in navigator){
+ const hadController=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)location.reload()});
+ navigator.serviceWorker.register('./sw.js').then(reg=>{
+ const offer=()=>{if(!reg.waiting)return;$('status').replaceChildren();btn($('status'),'Apply update',()=>reg.waiting?.postMessage('activate'))};
+ offer();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',offer));
+ navigator.serviceWorker.ready.then(()=>{if(!$('status').children.length)$('status').textContent='Offline ready'});
+ }).catch(()=>{$('status').textContent='Offline setup unavailable'});
+}
