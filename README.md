@@ -1,4 +1,4 @@
-# Fairway Wind · V1.1.1
+# Fairway Wind · V1.2.0
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -50,3 +50,7 @@ Select Perks on a bag and enter the name and signed changes shown on your perk c
 Accuracy above 100 extrapolates the experimental ring-width equation. If its predicted width becomes nonpositive, the calculator displays an out-of-model message. No level-specific perk values are prefilled. Source: [Golf Clash perk types](https://playdemic.helpshift.com/hc/en/6-golf-clash/faq/1478-what-are-perks-in-golf-clash/).
 
 B is reference MPH per ring at 100 accuracy. Rough irons use 2 from player calibration. Sand wedges provisionally use 2. Other categories use 1. Adjust B independently per category in Settings.
+
+## Spin corrections
+
+The selected first-bounce yardage drives two additive corrections. The landing column uses the projected sideways error from landing offset and rollout heading with 0.066% of carry per side bar. Enter positive offsets and headings for right and negative for left. Enter the downrange distance to the cup for heading correction. The wind column uses 1% of carry per top/backspin bar and the wind component along the shot line. Its experimental calibration assumes 0.48 yd extra travel for 6 MPH tailwind and 0.36 yd less for 6 MPH headwind, scaled linearly. These values come from the 120-yard Golden Shot example and the proposed yards-per-bar conversion. Add the spin changes to the setup you aimed at the cup. A headwind correction can remove existing backspin and then add topspin when backspin reaches zero.

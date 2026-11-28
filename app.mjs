@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,referenceWindPerRing} from './engine.mjs';
+import {calculate,categories,normalize,referenceWindPerRing,spinCorrections} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -64,6 +64,20 @@ for(const k of keys){
  for(let i=0;i<8;i++)tr.insertCell();
 }
 function update(){persist();render()}
+const spinInputs=['landingOffset','rolloutHeading','remaining'];
+for(const id of spinInputs)$(id).oninput=()=>renderSpin(clubInfo(s.key).selected);
+
+function renderSpin(distance){
+ const input=Object.fromEntries(spinInputs.map(id=>[id,$(id).value===''&&!$(id).validity.badInput ? 0 : $(id).valueAsNumber]));
+ const {side,windSpin}=spinCorrections({distance,wind:s.wind,angle:s.angle,...input});
+ const label=(value,negative,positive)=>{
+  if(value===null||!Number.isFinite(value))return '—';
+  const bars=Number(Math.abs(value).toFixed(2));
+  return bars===0 ? '0 bars' : (value<0 ? negative : positive)+' '+bars+(bars===1?' bar':' bars');
+ };
+ $('landingSpin').textContent=label(side,'Left','Right');
+ $('windSpin').textContent=label(windSpin,'Remove backspin or add topspin','Add backspin');
+}
 function render(){
  for(const [i,k] of keys.entries()){
   const c=clubInfo(k),row=$('rows').rows[i],ref=s.settings.model[k][0];
@@ -72,6 +86,7 @@ function render(){
   distances.forEach((d,j)=>{const r=compute(k,d,c.accuracy);row.cells[j+1].textContent=fmt(r.final);row.cells[j+1].title=fmt(d)+' yd · '+(r.error??'rings')});
  }
  const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
+ renderSpin(c.selected);
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));

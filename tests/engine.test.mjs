@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculate,categories} from '../engine.mjs';
+import {calculate,categories,spinCorrections} from '../engine.mjs';
 const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0,dynamic:false,reference:240,intercept:.25,coefficient:.001666666};
 const run=(x={})=>calculate({...input,...x});
 function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
@@ -30,4 +30,16 @@ test('Recovery club ratio scales linearly and supports calibration',()=>{
  near(run({category:'roughirons',distance:67.5,reference:135}).baseline,2.5);
  near(run({category:'sandwedges',mphPerRing:1}).baseline,10);
  assert.ok(run({mphPerRing:0}).error);
+});
+
+test('Spin corrections use separate landing and longitudinal wind inputs',()=>{
+ const input={distance:120,wind:4.5,angle:0,landingOffset:-0.12,rolloutHeading:0.5,remaining:8};
+ const r=spinCorrections(input);
+ near(r.side,(0.12-8*Math.tan(Math.PI/360))/0.0792);
+ near(r.windSpin,0.3);
+ near(spinCorrections({...input,angle:180}).windSpin,-0.225);
+ near(spinCorrections({...input,angle:90}).windSpin,0);
+ near(spinCorrections({...input,angle:60}).windSpin,0.15);
+ near(spinCorrections({...input,angle:90}).side,r.side);
+ assert.deepEqual(spinCorrections({...input,distance:0}),{side:null,windSpin:null});
 });

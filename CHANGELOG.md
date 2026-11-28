@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.2.0 · 2026-11-28
+
+Add a spin chart for landing alignment and headwind or tailwind corrections.
+
 ## V1.1.1 · 2026-11-28
 
 Calibrate rough iron and provisionally sand wedge to 2 MPH per ring. Each category has an editable reference MPH per ring.

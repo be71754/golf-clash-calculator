@@ -36,3 +36,19 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
+
+// Spin conversions use first-bounce carry. The wind coefficients are calibrated
+// to the midpoint of the 5–7 MPH Golden Shot chart for a 120-yard approach.
+export function spinCorrections({distance, wind, angle, landingOffset, rolloutHeading, remaining}) {
+ if (!(distance>0) || ![distance,wind,angle].every(Number.isFinite) || wind<0)
+  return {side:null, windSpin:null};
+
+ const downrangeWind=wind*Math.cos(normalize(angle)*Math.PI/180);
+ const windYards=downrangeWind*(downrangeWind>=0 ? 0.48 : 0.36)/6;
+ const projectedOffset=landingOffset+remaining*Math.tan(rolloutHeading*Math.PI/180);
+ return {
+  side:Number.isFinite(projectedOffset)&&remaining>=0&&Math.abs(rolloutHeading)<90
+   ? -projectedOffset/(0.00066*distance) : null,
+  windSpin:windYards/(0.01*distance)
+ };
+}
