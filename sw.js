@@ -1,6 +1,10 @@
-const prefix='fairway-wind:'+self.registration.scope+':',cacheName=prefix+'1.2.4';
+const prefix='fairway-wind:'+self.registration.scope+':',cacheName=prefix+'1.2.5';
 const assets=['./','./index.html','./style.css','./app.mjs','./engine.mjs','./clubs.json','./manifest.webmanifest','./icon180.png','./icon192.png','./icon512.png'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(c=>c.addAll(assets))));
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(cacheName);
+ await cache.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})));
+ await self.skipWaiting();
+})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const name of await caches.keys())if(name.startsWith(prefix)&&name!==cacheName)await caches.delete(name);
  await self.clients.claim();

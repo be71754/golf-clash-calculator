@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.2.5 · 2026-11-28
+
+Check for updates on launch and foreground, refresh cached assets, and automatically activate a complete update.
+
 ## V1.2.4 · 2026-11-28
 
 Correct sidespin to 66% of the top/backspin yards per bar.

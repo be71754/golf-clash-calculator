@@ -182,11 +182,30 @@ function settings(p=structuredClone(s.settings)){
 $('settings').onclick=()=>settings();
 render();
 if('serviceWorker' in navigator){
- const hadController=!!navigator.serviceWorker.controller;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)location.reload()});
- navigator.serviceWorker.register('./sw.js').then(reg=>{
- const offer=()=>{if(!reg.waiting)return;$('status').replaceChildren();btn($('status'),'Apply update',()=>reg.waiting?.postMessage('activate'))};
- offer();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',offer));
- navigator.serviceWorker.ready.then(()=>{if(!$('status').children.length)$('status').textContent='Offline ready'});
+ const worker=navigator.serviceWorker;
+ const hadController=!!worker.controller;
+ worker.addEventListener('controllerchange',()=>{if(hadController)location.reload()});
+ worker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  const status=$('status');
+  const check=async()=>{
+   await reg.update();
+   reg.waiting?.postMessage('activate');
+  };
+  btn($('updates'),'Check for update',async event=>{
+   const button=event.currentTarget;
+   button.disabled=true;
+   status.textContent='Checking for update…';
+   try{
+    await check();
+    if(!reg.installing&&!reg.waiting)status.textContent='Offline ready';
+   }catch{status.textContent='Update check failed. Open the app online and try again.'}
+   finally{button.disabled=false}
+  });
+  worker.ready.then(()=>{status.textContent='Offline ready'});
+  const checkQuietly=()=>check().catch(()=>{});
+  checkQuietly();
+  document.addEventListener('visibilitychange',()=>{
+   if(document.visibilityState==='visible')checkQuietly();
+  });
  }).catch(()=>{$('status').textContent='Offline setup unavailable'});
 }

@@ -1,4 +1,4 @@
-# Fairway Wind · V1.2.4
+# Fairway Wind · V1.2.5
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -41,7 +41,7 @@ With integration disabled the final magnitude is Q. Additional rings equal final
 
 No build or runtime dependencies. Serve this directory with Python 3 using `python -m http.server 8175`, and open localhost:8175. Run `node --test tests/*.test.mjs` for calculation tests. Install Python Playwright and Chromium for the browser suite. With the server running, execute `CHROMIUM=/path/to/chromium python tests/browser.py`. Set CALCULATOR_URL to test a project subpath. Browser tests use a disposable profile and exercise offline reload and persistence.
 
-Publish the root of the main branch with GitHub Settings → Pages → Deploy from a branch → main → /(root). The .nojekyll file enables ordinary static hosting. The HTTPS project address uses the owner's github.io host and /golf-clash-calculator/. For new releases update the service worker cache version and asset list and update the changelog. Existing users can apply a waiting update using the footer. engine.mjs is independent of the UI and can be extended and tested separately.
+Publish the root of the main branch with GitHub Settings → Pages → Deploy from a branch → main → /(root). The .nojekyll file enables ordinary static hosting. The HTTPS project address uses the owner's github.io host and /golf-clash-calculator/. For new releases update the service worker cache version and asset list and update the changelog. Updates are checked when the app opens or returns to the foreground, and can also be checked from the footer. A complete downloaded update activates automatically. engine.mjs is independent of the UI and can be extended and tested separately.
 
 ## Bag perks
 
