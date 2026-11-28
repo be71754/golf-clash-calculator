@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.2.1 · 2026-11-28
+
+Estimate landing heading from the ring pull and convert it to sidespin using bounce-to-cup distance. Use measured finish error for top/backspin.
+
 ## V1.2.0 · 2026-11-28
 
 Add a spin chart for landing alignment and headwind or tailwind corrections.

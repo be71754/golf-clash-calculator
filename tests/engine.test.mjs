@@ -32,14 +32,13 @@ test('Recovery club ratio scales linearly and supports calibration',()=>{
  assert.ok(run({mphPerRing:0}).error);
 });
 
-test('Spin corrections use separate landing and longitudinal wind inputs',()=>{
- const input={distance:120,wind:4.5,angle:0,landingOffset:-0.12,rolloutHeading:0.5,remaining:8};
+test('On-line landing can still require sidespin when arrival heading is angled',()=>{
+ const input={distance:120,lateralYards:1.2,longitudinalYards:0,remaining:8,finishError:0.36};
  const r=spinCorrections(input);
- near(r.side,(0.12-8*Math.tan(Math.PI/360))/0.0792);
+ near(r.landingAngle,Math.atan(0.01)*180/Math.PI);
+ near(r.side,-0.08/0.0792);
  near(r.windSpin,0.3);
- near(spinCorrections({...input,angle:180}).windSpin,-0.225);
- near(spinCorrections({...input,angle:90}).windSpin,0);
- near(spinCorrections({...input,angle:60}).windSpin,0.15);
- near(spinCorrections({...input,angle:90}).side,r.side);
- assert.deepEqual(spinCorrections({...input,distance:0}),{side:null,windSpin:null});
+ near(spinCorrections({...input,lateralYards:-1.2}).side,-r.side);
+ assert.equal(spinCorrections({...input,remaining:NaN}).side,null);
+ assert.equal(spinCorrections({...input,lateralYards:0,remaining:NaN}).side,0);
 });

@@ -32,23 +32,23 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
    final=q*Math.log1p(2*length/gap)/length;
  }
  const pull=q ? normalize(Math.atan2(-lateral,-longitudinal)*180/Math.PI) : null;
- const result={baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
+ const result={windLateralYards:a*distance,windLongitudinalYards:b*distance,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
 
-// Spin conversions use first-bounce carry. The wind coefficients are calibrated
-// to the midpoint of the 5–7 MPH Golden Shot chart for a 120-yard approach.
-export function spinCorrections({distance, wind, angle, landingOffset, rolloutHeading, remaining}) {
- if (!(distance>0) || ![distance,wind,angle].every(Number.isFinite) || wind<0)
-  return {side:null, windSpin:null};
+// With constant horizontal wind acceleration, an upwind aim cancels
+// displacement at touchdown but leaves a downwind velocity component.
+export function spinCorrections({distance, lateralYards, longitudinalYards, remaining, finishError}) {
+ if (!(distance>0) || !Number.isFinite(distance))
+  return {landingAngle:null, side:null, windSpin:null};
 
- const downrangeWind=wind*Math.cos(normalize(angle)*Math.PI/180);
- const windYards=downrangeWind*(downrangeWind>=0 ? 0.48 : 0.36)/6;
- const projectedOffset=landingOffset+remaining*Math.tan(rolloutHeading*Math.PI/180);
+ const forward=distance+longitudinalYards;
+ const slope=forward>0 ? lateralYards/forward : NaN;
  return {
-  side:Number.isFinite(projectedOffset)&&remaining>=0&&Math.abs(rolloutHeading)<90
-   ? -projectedOffset/(0.00066*distance) : null,
-  windSpin:windYards/(0.01*distance)
+  landingAngle:Number.isFinite(slope) ? Math.atan(slope)*180/Math.PI : null,
+  side:Number.isFinite(slope) && (slope===0 || Number.isFinite(remaining)&&remaining>=0)
+   ? (slope===0 ? 0 : -slope*remaining/(0.00066*distance)) : null,
+  windSpin:Number.isFinite(finishError) ? finishError/(0.01*distance) : null
  };
 }

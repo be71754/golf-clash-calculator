@@ -1,4 +1,4 @@
-# Fairway Wind · V1.2.0
+# Fairway Wind · V1.2.1
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -53,4 +53,4 @@ B is reference MPH per ring at 100 accuracy. Rough irons use 2 from player calib
 
 ## Spin corrections
 
-The selected first-bounce yardage drives two additive corrections. The landing column uses the projected sideways error from landing offset and rollout heading with 0.066% of carry per side bar. Enter positive offsets and headings for right and negative for left. Enter the downrange distance to the cup for heading correction. The wind column uses 1% of carry per top/backspin bar and the wind component along the shot line. Its experimental calibration assumes 0.48 yd extra travel for 6 MPH tailwind and 0.36 yd less for 6 MPH headwind, scaled linearly. These values come from the 120-yard Golden Shot example and the proposed yards-per-bar conversion. Add the spin changes to the setup you aimed at the cup. A headwind correction can remove existing backspin and then add topspin when backspin reaches zero.
+The landing heading uses the wind displacement that the ring pull cancels. The experimental approximation assumes constant horizontal acceleration, the first bounce on the original line, and rollout initially following the landing heading. Divide sideways wind displacement by carry plus longitudinal wind displacement to get the landing slope. Multiply by bounce-to-cup yards to estimate sideways finish travel, then divide by 0.066% of carry per side bar. Top/backspin converts a measured long or short finish error using 1% of carry per bar.

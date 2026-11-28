@@ -64,12 +64,17 @@ for(const k of keys){
  for(let i=0;i<8;i++)tr.insertCell();
 }
 function update(){persist();render()}
-const spinInputs=['landingOffset','rolloutHeading','remaining'];
-for(const id of spinInputs)$(id).oninput=()=>renderSpin(clubInfo(s.key).selected);
+for(const id of ['remaining','finishError'])$(id).oninput=()=>{
+ const {selected,accuracy}=clubInfo(s.key);
+ renderSpin(selected,compute(s.key,selected,accuracy));
+};
 
-function renderSpin(distance){
- const input=Object.fromEntries(spinInputs.map(id=>[id,$(id).value===''&&!$(id).validity.badInput ? 0 : $(id).valueAsNumber]));
- const {side,windSpin}=spinCorrections({distance,wind:s.wind,angle:s.angle,...input});
+function renderSpin(distance,pull){
+ const {landingAngle,side,windSpin}=spinCorrections({
+  distance,lateralYards:pull.windLateralYards,longitudinalYards:pull.windLongitudinalYards,
+  remaining:$('remaining').valueAsNumber,finishError:$('finishError').valueAsNumber
+ });
+ $('landingAngle').textContent=landingAngle===null ? '—' : landingAngle.toFixed(2)+'°';
  const label=(value,negative,positive)=>{
   if(value===null||!Number.isFinite(value))return '—';
   const bars=Number(Math.abs(value).toFixed(2));
@@ -86,7 +91,7 @@ function render(){
   distances.forEach((d,j)=>{const r=compute(k,d,c.accuracy);row.cells[j+1].textContent=fmt(r.final);row.cells[j+1].title=fmt(d)+' yd · '+(r.error??'rings')});
  }
  const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
- renderSpin(c.selected);
+ renderSpin(c.selected,r);
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));
