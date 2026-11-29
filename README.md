@@ -1,4 +1,4 @@
-# Fairway Wind · V1.3.4
+# Fairway Wind · V1.3.5
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -61,4 +61,4 @@ Scale the combined sidespin by 1 plus signed top/backspin bars divided by 9. Bac
 
 **Reset shot** sets wind, angle and elevation to zero, selects P0 and restores the slider to 100%. It clears manual aiming yards in the active bag and the bounce-distance override.
 
-Elevation carry change is the estimated extra carry in yards (+ downhill, − uphill). It adds to the downrange wind displacement before computing the combined pull bearing and ring-size correction. The elevation percentage still controls wind scaling.
+Elevation grade automatically estimates carry change as aiming yards times signed grade, assuming a 45° descent angle. Positive grade means downhill. The grade also drives the existing wind scaling.

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.5 · 2026-11-29
+
+Calculate carry change from elevation grade and display the estimate.
+
 ## V1.3.4 · 2026-11-29
 
 Show a dedicated pull-angle graphic and include an optional elevation carry correction.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
+import {calculate,categories,spinCorrections,estimateRollout,estimateElevationCarry} from '../engine.mjs';
 const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0,dynamic:false,reference:240,intercept:.25,coefficient:.001666666};
 const run=(x={})=>calculate({...input,...x});
 function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
@@ -97,4 +97,14 @@ test('Extra downhill carry tilts a crosswind pull toward the tee',()=>{
  near(downhill.final,Math.SQRT2*crosswind.final);
  near(downhill.windLongitudinalYards,0);
  near(run({wind:0,carryOffset:2}).pull,180);
+});
+
+test('Grade estimates carry and tilts a straight crosswind pull in either direction',()=>{
+ const distance=135;
+ near(estimateElevationCarry(distance,.03),4.05);
+ near(estimateElevationCarry(distance,-.03),-4.05);
+ near(estimateElevationCarry(distance,.2),27);
+ const pull=grade=>run({distance,angle:90,elevation:grade,carryOffset:estimateElevationCarry(distance,grade)}).pull;
+ assert.ok(pull(.03)<270 && pull(-.03)>270);
+ near(pull(0),270);
 });

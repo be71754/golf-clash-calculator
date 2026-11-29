@@ -9,6 +9,9 @@ export function referenceWindPerRing(category) {
  return category==='roughirons'||category==='sandwedges' ? 2 : 1;
 }
 export const normalize = a => ((a % 360) + 360) % 360;
+// At a 45° descent angle, vertical drop and horizontal carry change are equal.
+export const estimateElevationCarry = (distance, grade) => distance*grade;
+
 export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, carryOffset=0, reference, intercept, coefficient, category, mphPerRing=referenceWindPerRing(category)}) {
  const fail = error => ({error});
  if (![carryOffset,accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||

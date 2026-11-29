@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,referenceWindPerRing,spinCorrections,estimateRollout} from './engine.mjs';
+import {calculate,categories,normalize,referenceWindPerRing,spinCorrections,estimateRollout,estimateElevationCarry} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -17,7 +17,7 @@ function effectiveStat(bag,key,slot,stat,manual=true){
  return Math.max(0,(bag.perks??[]).reduce((v,p)=>v+(p.effects[key]?.[stat]??0),base));
 }
 const freshClub=()=>({club:1,level:1,overrides:{},min:null,yards:null});
-const shotDefaults={wind:0,angle:0,elevation:0,carryOffset:0,ball:0,pct:100};
+const shotDefaults={wind:0,angle:0,elevation:0,ball:0,pct:100};
 const fresh=()=>({version:1,bag:0,key:'drivers',...shotDefaults,settings:defaults(),
  bags:Array.from({length:5},()=>Object.fromEntries(keys.map(k=>[k,freshClub()])))});
 const bounded=(v,min,max=Infinity)=>Number.isFinite(v)&&v>=min&&v<=max;
@@ -25,7 +25,7 @@ const integer=(v,min,max)=>Number.isInteger(v)&&bounded(v,min,max);
 function valid(s){
  try{
   const p=s.settings;
-  return Number.isFinite(s.carryOffset??0)&&s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
+  return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
   typeof p.dynamic==='boolean'&&bounded(p.sensitivity,0,1)&&integer(p.precision,0,4)&&p.balls.length===6&&p.balls.every(v=>bounded(v,0))&&
   keys.every(k=>{const [ref,i,c,ratio=referenceWindPerRing(k)]=p.model[k];return bounded(ratio,Number.MIN_VALUE)&& bounded(ref,Number.MIN_VALUE)&&bounded(c,0)&&Number.isFinite(i)&&i>100*c})&&
   s.bags.length===5&&s.bags.every(b=>validPerks(b.perks)&&keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
@@ -58,7 +58,8 @@ function clubInfo(key){
 const fmt=v=>v==null?'—':Number(v.toFixed(s.settings.precision)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:4});
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
- return calculate({carryOffset:s.carryOffset??0,category:key,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ const elevation=s.elevation/100;
+ return calculate({carryOffset:estimateElevationCarry(distance,elevation),category:key,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -123,7 +124,7 @@ function render(){
  }
  const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
  renderSpin(c.selected,spinForRow(s.key,c.selected,r));
- for(const id of ['wind','angle','ball','elevation','carryOffset'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id]??0;
+ for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id]??0;
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));
  $('perks').textContent='Perks '+(s.bags[s.bag].perks??[]).filter(p=>p.name||Object.keys(p.effects).length).length+'/3';
@@ -137,12 +138,14 @@ function render(){
  const pullGraphic=$('pullGraphic');
  pullGraphic.hidden=r.pull==null;
  pullGraphic.style.transform='rotate('+(r.pull??0)+'deg)';
+ const carryChange=estimateElevationCarry(c.selected,s.elevation/100);
+ $('carryEstimate').textContent=(carryChange>0 ? '+' : '')+fmt(carryChange)+' yd';
  $('pullBearing').textContent=r.pull==null ? '—' : fmt(r.pull)+'°';
  $('metrics').replaceChildren();
  for(const [label,v,unit] of [['Baseline',r.baseline,''],['Size correction',r.extra,''],['Pull right (+)',r.lateral,''],['Pull forward (+)',r.longitudinal,''],['Pull bearing',r.pull,'°'],['Angle change',r.delta,'°'],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=fmt(v)+(v==null?'':unit);$('metrics').append(dt,dd)}
 }
-for(const id of ['wind','angle','elevation','ball','distance','yards','carryOffset']){
+for(const id of ['wind','angle','elevation','ball','distance','yards']){
  $(id).oninput=()=>{const el=$(id);if(!el.validity.valid||el.value==='')return;
  if(id==='yards')slot().yards=Number(el.value);
  else if(id==='distance'){s.pct=Number(el.value);clearAimingYards()}
