@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.4 · 2026-11-29
+
+Show a dedicated pull-angle graphic and include an optional elevation carry correction.
+
 ## V1.3.3 · 2026-11-29
 
 Add a Reset shot button for shot inputs and distance overrides.

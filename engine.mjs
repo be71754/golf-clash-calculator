@@ -9,9 +9,9 @@ export function referenceWindPerRing(category) {
  return category==='roughirons'||category==='sandwedges' ? 2 : 1;
 }
 export const normalize = a => ((a % 360) + 360) % 360;
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, carryOffset=0, reference, intercept, coefficient, category, mphPerRing=referenceWindPerRing(category)}) {
  const fail = error => ({error});
- if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
+ if (![carryOffset,accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
  mphPerRing<=0 || accuracy<0 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||
  intercept<=100*coefficient || sensitivity<0 || sensitivity>1 || elevation<-.5 || elevation>1) return fail('Check inputs');
  const k=(intercept-coefficient*accuracy)/10;
@@ -22,7 +22,8 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const crosswind=heading%180===0 ? 0 : Math.sin(theta);
  const alongWind=heading%180===90 ? 0 : Math.cos(theta);
  const lateral=baseline*crosswind*(1+elevation*sensitivity);
- const longitudinal=baseline*alongWind*(1+elevation);
+ const windLongitudinal=baseline*alongWind*(1+elevation);
+ const longitudinal=windLongitudinal+(distance>0 ? carryOffset/(k*distance) : 0);
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
  const length=Math.hypot(a,b), end=Math.hypot(a,1-b);
  const t=length ? Math.max(0,Math.min(1,(b/length)/length)) : 0;
@@ -36,7 +37,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
    final=q*Math.log1p(2*length/gap)/length;
  }
  const pull=q ? normalize(Math.atan2(-lateral,-longitudinal)*180/Math.PI) : null;
- const result={windLateralYards:a*distance,windLongitudinalYards:b*distance,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
+ const result={windLateralYards:a*distance,windLongitudinalYards:windLongitudinal*k*distance,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }

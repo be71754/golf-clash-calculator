@@ -88,3 +88,13 @@ test('Topspin reduces sidespin and backspin increases it, with a five-bar limit'
  assert.equal(side(-45),0);
  assert.equal(side(45,13.2),-5);
 });
+
+test('Extra downhill carry tilts a crosswind pull toward the tee',()=>{
+ const crosswind=run({angle:90});
+ const downhill=run({angle:90,carryOffset:crosswind.windLateralYards});
+ near(crosswind.pull,270);
+ near(downhill.pull,225);
+ near(downhill.final,Math.SQRT2*crosswind.final);
+ near(downhill.windLongitudinalYards,0);
+ near(run({wind:0,carryOffset:2}).pull,180);
+});
