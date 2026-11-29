@@ -2,7 +2,7 @@ import {calculate,categories,normalize,referenceWindPerRing,spinCorrections,esti
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
-const defaults=()=>({dynamic:true,sensitivity:0,precision:2,balls:[0,3,5,7,10,13],
+const defaults=()=>({longIronCalibration:1,dynamic:true,sensitivity:0,precision:2,balls:[0,3,5,7,10,13],
  model:Object.fromEntries(keys.map(k=>[k,categories[k].slice(2)]))});
 const types=['Star','Tri','Shield'];
 const emptyPerks=()=>types.map(()=>({name:'',effects:{}}));
@@ -32,8 +32,17 @@ function valid(s){
   (x.min===null||x.min<=(x.overrides.power??club.power[x.level-1]))}));
  }catch{return false}
 }
+function applyCalibration(state){
+ const settings=state.settings;
+ if(settings.longIronCalibration!==1){
+  const longIron=settings.model.longirons;
+  if(longIron[3]===1)longIron[3]=referenceWindPerRing('longirons');
+  settings.longIronCalibration=1;
+ }
+ return state;
+}
 let s=fresh();
-try{const saved=JSON.parse(localStorage.getItem('fairway-v1'));if(valid(saved))s=saved}catch{}
+try{const saved=JSON.parse(localStorage.getItem('fairway-v1'));if(valid(saved))s=applyCalibration(saved)}catch{}
 function persist(){try{localStorage.setItem('fairway-v1',JSON.stringify(s))}catch{$('status').textContent='Device storage unavailable'}}
 function btn(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b}
 function options(el,labels){el.replaceChildren(...labels.map((l,i)=>new Option(l,i)))}
@@ -184,7 +193,7 @@ function settings(p=structuredClone(s.settings)){
  const balls=p.balls.map((v,i)=>field('P'+i+' distance bonus · %','number',v));
  btn(fields,'Restore default settings',()=>settings(defaults()));
  btn(fields,'Export backup',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fairway-bags.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
- const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=data;update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
+ const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=applyCalibration(data);update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
  apply=state=>{readModel();p.dynamic=dyn.checked;p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
 }
 $('settings').onclick=()=>settings();

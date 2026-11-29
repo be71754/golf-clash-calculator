@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.1 · 2026-11-29
+
+Set the default long-iron calibration to 0.7 MPH per ring and migrate the former default in saved settings.
+
 ## V1.3.0 · 2026-11-29
 
 Show per-club spin using 20% of the directional wind displacement, with the landing-heading offset included in sidespin.
