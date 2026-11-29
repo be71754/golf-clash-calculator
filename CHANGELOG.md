@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.7
+
+Calculate longitudinal elevation displacement independently of wind direction and show it in pull details.
+
 ## V1.3.6
 
 Show the original opposing pull alongside the wind and corrected pull on the dial, with signed angle change and final rings. Based on the V1.3.3 directional elevation engine.

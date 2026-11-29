@@ -12,9 +12,9 @@ test('Zero wind and zero distance',()=>{for(const p of [{distance:0},{wind:0}]){
 test('Cardinal wind and opposite pull',()=>{for(const angle of [0,90,180,270])near(run({angle}).pull,(angle+180)%360)});
 test('Headwind and tailwind integrate with correct sign',()=>{assert.ok(run({dynamic:true}).final>10);assert.ok(run({dynamic:true,angle:180}).final<10)});
 test('Directional elevation and mirror symmetry',()=>{
- near(run({angle:90,elevation:.5}).final,10);near(run({elevation:.5}).longitudinal,-15);
- const r=run({angle:45,elevation:.5}),m=run({angle:315,elevation:.5});near(r.pull,213.690067526);near(r.lateral,-m.lateral);near(r.delta,-m.delta);
- near(run({angle:90,elevation:.5,sensitivity:.5}).final,12.5)});
+ near(run({angle:90,elevation:.5}).final,Math.hypot(10,5));near(run({elevation:.5}).longitudinal,-15);
+ const r=run({angle:45,elevation:.5}),m=run({angle:315,elevation:.5});near(r.pull,180+Math.atan2(Math.SQRT1_2,Math.SQRT1_2+.5)*180/Math.PI);near(r.lateral,-m.lateral);near(r.delta,-m.delta);
+ near(run({angle:90,elevation:.5,sensitivity:.5}).final,Math.hypot(12.5,5))});
 test('Analytical integration agrees with 100000-step independent midpoint integration',()=>{
  for(const [angle,wind] of [[0,10],[180,10],[90,60],[357,170],[45,20]]){
  const r=run({angle,wind,dynamic:true}),k=(input.intercept-100*input.coefficient)/10;
@@ -89,15 +89,17 @@ test('Topspin reduces sidespin and backspin increases it, with a five-bar limit'
  assert.equal(side(45,13.2),-5);
 });
 
-test('Directional elevation worked example and sensitivity endpoints',()=>{
- const shot={angle:45,elevation:.2};
- const r=run(shot);
- near(r.final,Math.sqrt(122));
- near(r.delta,-5.194428908,1e-8);
- near(r.pull,225+r.delta);
- near(run({...shot,dynamic:true}).pull,r.pull);
- near(run({...shot,sensitivity:1}).delta,0);
- near(run({...shot,sensitivity:.5}).pull,180+Math.atan2(1.1,1.2)*180/Math.PI);
- for(const angle of [0,90,180,270])near(run({...shot,angle,dynamic:true}).delta,0);
- assert.ok(run({...shot,elevation:-.2}).delta>0);
+test('Five percent grade adds half a longitudinal ring to a ten-ring crosswind',()=>{
+ for(const angle of [90,270])for(const sign of [-1,1]){
+  const shot={angle,elevation:sign*.05};
+  const r=run(shot);
+  near(r.elevationRings,sign*.5);
+  near(r.longitudinal,-sign*.5);
+  near(r.windLongitudinalYards,0);
+  near(r.final,Math.hypot(10,.5));
+  near(r.delta,(angle===90?-1:1)*sign*2.862405226);
+  near(run({...shot,dynamic:true}).pull,r.pull);
+ }
+ near(run({angle:180,elevation:.05}).final,9.5);
+ near(run({wind:0,elevation:.05}).final,0);
 });

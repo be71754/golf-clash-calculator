@@ -139,7 +139,7 @@ function render(){
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
  [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*22.5===normalize(s.angle)));
  $('metrics').replaceChildren();
- for(const [label,v,unit] of [['Baseline',r.baseline,''],['Size correction',r.extra,''],['Pull right (+)',r.lateral,''],['Pull forward (+)',r.longitudinal,''],['Pull bearing',r.pull,'°'],['Angle change',r.delta,'°'],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
+ for(const [label,v,unit] of [['Baseline',r.baseline,''],['Elevation forward (+) · rings',r.elevationRings,''],['Size correction',r.extra,''],['Pull right (+)',r.lateral,''],['Pull forward (+)',r.longitudinal,''],['Pull bearing',r.pull,'°'],['Angle change',r.delta,'°'],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=fmt(v)+(v==null?'':unit);$('metrics').append(dt,dd)}
 }
 for(const id of ['wind','angle','elevation','ball','distance','yards']){
