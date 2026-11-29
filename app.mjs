@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,referenceWindPerRing,spinCorrections,estimateRollout,estimateElevationCarry} from './engine.mjs';
+import {calculate,categories,normalize,referenceWindPerRing,spinCorrections,estimateRollout} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -58,8 +58,7 @@ function clubInfo(key){
 const fmt=v=>v==null?'—':Number(v.toFixed(s.settings.precision)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:4});
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
- const elevation=s.elevation/100;
- return calculate({carryOffset:estimateElevationCarry(distance,elevation),category:key,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ return calculate({category:key,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -124,7 +123,7 @@ function render(){
  }
  const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
  renderSpin(c.selected,spinForRow(s.key,c.selected,r));
- for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id]??0;
+ for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));
  $('perks').textContent='Perks '+(s.bags[s.bag].perks??[]).filter(p=>p.name||Object.keys(p.effects).length).length+'/3';
@@ -135,12 +134,6 @@ function render(){
  $('wa').style.transform='rotate('+s.angle+'deg)';$('pa').hidden=r.pull==null;$('pa').style.transform='rotate('+r.pull+'deg)';
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
  [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*22.5===normalize(s.angle)));
- const pullGraphic=$('pullGraphic');
- pullGraphic.hidden=r.pull==null;
- pullGraphic.style.transform='rotate('+(r.pull??0)+'deg)';
- const carryChange=estimateElevationCarry(c.selected,s.elevation/100);
- $('carryEstimate').textContent=(carryChange>0 ? '+' : '')+fmt(carryChange)+' yd';
- $('pullBearing').textContent=r.pull==null ? '—' : fmt(r.pull)+'°';
  $('metrics').replaceChildren();
  for(const [label,v,unit] of [['Baseline',r.baseline,''],['Size correction',r.extra,''],['Pull right (+)',r.lateral,''],['Pull forward (+)',r.longitudinal,''],['Pull bearing',r.pull,'°'],['Angle change',r.delta,'°'],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=fmt(v)+(v==null?'':unit);$('metrics').append(dt,dd)}

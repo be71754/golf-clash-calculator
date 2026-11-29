@@ -1,4 +1,4 @@
-# Fairway Wind · V1.3.5
+# Fairway Wind · V1.3.3
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -60,5 +60,3 @@ The default post-landing distance is 33% of first-bounce carry for every club. U
 Scale the combined sidespin by 1 plus signed top/backspin bars divided by 9. Backspin is positive. Bound the multiplier from 0 to 2 and the output to 5 bars in either direction.
 
 **Reset shot** sets wind, angle and elevation to zero, selects P0 and restores the slider to 100%. It clears manual aiming yards in the active bag and the bounce-distance override.
-
-Elevation grade automatically estimates carry change as aiming yards times signed grade, assuming a 45° descent angle. Positive grade means downhill. The grade also drives the existing wind scaling.

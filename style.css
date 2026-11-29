@@ -9,7 +9,3 @@
 
 .matrix td:nth-last-child(-n+2){color:#16583d;white-space:nowrap}
 @media(max-width:420px){.matrix td:first-child{max-width:53px}.matrix th:nth-last-child(2){white-space:nowrap}}
-
-.pull-preview{display:flex;align-items:center;gap:12px;margin-top:8px}
-.pull-compass{position:relative;width:72px;height:72px;border-radius:50%;border:1px solid #a6b9a4;background:repeating-radial-gradient(circle,#eef4e8 0 10px,#cadac5 11px 12px)}
-#pullGraphic{position:absolute;bottom:50%;left:calc(50% - 5px);width:10px;height:44%;transform-origin:bottom;clip-path:polygon(50% 0,100% 28%,68% 28%,68% 100%,32% 100%,32% 28%,0 28%);background:#b45b29}
