@@ -55,7 +55,7 @@ test('Rollout uses 33% of carry with a 40/60 bounce split',()=>{
 test('At 245 yards sidespin uses 66% of 2.45 yards per top/backspin bar',()=>{
  const r=spinCorrections({distance:245,lateralYards:34.3,longitudinalYards:0,remaining:10});
  near(r.lateralOffset,1.4);
- near(r.side,-(1.4+0.2*34.3)/1.617);
+ near(r.side,-5);
  near(r.windSpin,0);
 });
 
@@ -73,6 +73,18 @@ test('Direct headwind and tailwind need zero sidespin while crosswinds mirror',(
 test('Quartering wind splits a single 20% vector and adds heading drift laterally',()=>{
  const {windLateralYards,windLongitudinalYards}=run({angle:45});
  const spin=spinCorrections({distance:240,lateralYards:windLateralYards,longitudinalYards:windLongitudinalYards});
- near(Math.hypot(spin.windSpin*2.4, -spin.side*1.584-spin.lateralOffset),0.2*Math.hypot(windLateralYards,windLongitudinalYards));
+ near(Math.hypot(spin.windSpin*2.4, -spin.side*1.584/(1+spin.windSpin/9)-spin.lateralOffset),0.2*Math.hypot(windLateralYards,windLongitudinalYards));
  assert.ok(spin.windSpin>0&&spin.side<0);
+});
+
+test('Topspin reduces sidespin and backspin increases it, with a five-bar limit',()=>{
+ const side=(longitudinalYards,lateralYards=6.6)=>spinCorrections({
+  distance:100,lateralYards,longitudinalYards,remaining:0
+ }).side;
+ near(side(0),-2);
+ near(side(-15),-4/3);
+ near(side(15),-8/3);
+ near(side(15,-6.6),8/3);
+ assert.equal(side(-45),0);
+ assert.equal(side(45,13.2),-5);
 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.2 · 2026-11-29
+
+Scale sidespin by recommended top/backspin and cap it at five bars.
+
 ## V1.3.1 · 2026-11-29
 
 Set the default long-iron calibration to 0.7 MPH per ring and migrate the former default in saved settings.

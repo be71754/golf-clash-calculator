@@ -9,9 +9,9 @@
 <div class="spin-inputs">
 <label>First to second bounce · yd override<input id="remaining" type="number" min="0" step="any" inputmode="decimal"></label>
 </div>
-<p><small>Estimated landing heading <strong id="landingAngle">—</strong> (right +, left −). Sideways offset at the second bounce <strong id="landingOffsetYards">—</strong>. Spin uses 20% of the wind movement split by direction, plus the first-bounce heading offset for sidespin.</small></p>
+<p><small>Estimated landing heading <strong id="landingAngle">—</strong> (right +, left −). Sideways offset at the second bounce <strong id="landingOffsetYards">—</strong>. Spin uses 20% of the wind movement split by direction, plus the first-bounce heading offset for sidespin. Recommended topspin reduces sidespin and backspin increases it by one-ninth per bar.</small></p>
 <p><small>Estimated rollout · <span id="rolloutEstimate"></span></small></p>
 <table class="spin-chart"><thead><tr><th scope="col">Wind + landing · sidespin</th><th scope="col">Head/tailwind · top/backspin</th></tr></thead>
 <tbody><tr><td id="landingSpin">—</td><td id="windSpin">—</td></tr></tbody></table>
-</section><footer>Experimental model · V1.3.1 <span id="status" role="status"></span> <span id="updates"></span></footer>
+</section><footer>Experimental model · V1.3.2 <span id="status" role="status"></span> <span id="updates"></span></footer>
 <dialog id="dialog"><form id="form"><div class="bar"><h2 id="title"></h2><button type="button" id="close">Close</button></div><div id="fields"></div><p id="err" role="alert"></p><button id="save">Save changes</button></form></dialog><script type="module" src="./app.mjs"></script></main></body></html>

@@ -61,11 +61,15 @@ export function spinCorrections({distance, lateralYards, longitudinalYards, rema
  // Scale the wind vector once, then use its existing along-shot and cross-shot components.
  const windSideYards=0.2*lateralYards;
  const windLengthYards=0.2*longitudinalYards;
+ const windSpin=Number.isFinite(windLengthYards) ? windLengthYards/topBackYardsPerBar : null;
+ const sideScale=windSpin===null ? null : 1+Math.max(-9,Math.min(9,windSpin))/9;
  const hasOffset=Number.isFinite(lateralOffset) && (slope===0 || remaining>=0);
+ const normalSide=hasOffset ? -(lateralOffset+windSideYards)/sideYardsPerBar : null;
+ const side=normalSide!==null&&sideScale!==null ? Math.max(-5,Math.min(5,normalSide*sideScale)) : null;
  return {
   landingAngle:Number.isFinite(slope) ? Math.atan(slope)*180/Math.PI : null,
   lateralOffset:hasOffset ? lateralOffset : null,
-  side:hasOffset ? (-(lateralOffset+windSideYards)/sideYardsPerBar || 0) : null,
-  windSpin:Number.isFinite(windLengthYards) ? windLengthYards/topBackYardsPerBar : null
+  side:side===0 ? 0 : side,
+  windSpin
  };
 }
