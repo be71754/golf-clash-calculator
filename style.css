@@ -6,3 +6,6 @@
 .spin-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .spin-chart th,.spin-chart td{text-align:left;white-space:normal;max-width:none}
 .spin-chart tbody tr{cursor:default}
+
+.matrix td:nth-last-child(-n+2){color:#16583d;white-space:nowrap}
+@media(max-width:420px){.matrix td:first-child{max-width:53px}.matrix th:nth-last-child(2){white-space:nowrap}}

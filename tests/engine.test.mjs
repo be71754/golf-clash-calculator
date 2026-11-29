@@ -33,12 +33,12 @@ test('Recovery club ratio scales linearly and supports calibration',()=>{
 });
 
 test('On-line landing can still require sidespin when arrival heading is angled',()=>{
- const input={distance:120,lateralYards:1.2,longitudinalYards:0,remaining:8,finishError:0.36};
+ const input={distance:120,lateralYards:1.2,longitudinalYards:0,remaining:8};
  const r=spinCorrections(input);
  near(r.landingAngle,Math.atan(0.01)*180/Math.PI);
  near(r.lateralOffset,0.08);
- near(r.side,-0.08/0.792);
- near(r.windSpin,0.3);
+ near(r.side,-0.32/0.792);
+ near(r.windSpin,0);
  near(spinCorrections({...input,lateralYards:-1.2}).side,-r.side);
  assert.equal(spinCorrections({...input,remaining:NaN}).side,null);
  assert.equal(spinCorrections({...input,lateralYards:0,remaining:NaN}).side,0);
@@ -49,14 +49,14 @@ test('Rollout uses 33% of carry with a 40/60 bounce split',()=>{
  near(r.total,39.6);
  near(r.firstToSecond,15.84);
  near(r.afterSecond,23.76);
- near(spinCorrections({distance:120,lateralYards:1.2,longitudinalYards:0,remaining:r.firstToSecond}).side,-0.2);
+ near(spinCorrections({distance:120,lateralYards:1.2,longitudinalYards:0,remaining:r.firstToSecond}).side,-(0.1584+0.24)/0.792);
 });
 
 test('At 245 yards sidespin uses 66% of 2.45 yards per top/backspin bar',()=>{
- const r=spinCorrections({distance:245,lateralYards:34.3,longitudinalYards:0,remaining:10,finishError:2.45});
+ const r=spinCorrections({distance:245,lateralYards:34.3,longitudinalYards:0,remaining:10});
  near(r.lateralOffset,1.4);
- near(r.side,-1.4/1.617);
- near(r.windSpin,1);
+ near(r.side,-(1.4+0.2*34.3)/1.617);
+ near(r.windSpin,0);
 });
 
 test('Direct headwind and tailwind need zero sidespin while crosswinds mirror',()=>{
@@ -68,4 +68,11 @@ test('Direct headwind and tailwind need zero sidespin while crosswinds mirror',(
  for(const angle of [0,180,360])assert.equal(side(angle),0);
  assert.ok(side(90)<0);
  near(side(90),-side(270));
+});
+
+test('Quartering wind splits a single 20% vector and adds heading drift laterally',()=>{
+ const {windLateralYards,windLongitudinalYards}=run({angle:45});
+ const spin=spinCorrections({distance:240,lateralYards:windLateralYards,longitudinalYards:windLongitudinalYards});
+ near(Math.hypot(spin.windSpin*2.4, -spin.side*1.584-spin.lateralOffset),0.2*Math.hypot(windLateralYards,windLongitudinalYards));
+ assert.ok(spin.windSpin>0&&spin.side<0);
 });

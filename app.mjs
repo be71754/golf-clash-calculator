@@ -62,34 +62,35 @@ for(let i=0;i<16;i++){
 for(const k of keys){
  const tr=$('rows').insertRow();tr.tabIndex=0;tr.setAttribute('aria-label','Select '+categories[k][0]);
  tr.onclick=()=>{s.key=k;update()};tr.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();tr.click()}};
- for(let i=0;i<8;i++)tr.insertCell();
+ for(let i=0;i<10;i++)tr.insertCell();
 }
 function update(){persist();render()}
-for(const id of ['remaining','finishError'])$(id).oninput=()=>{
- const {selected,accuracy}=clubInfo(s.key);
- renderSpin(selected,compute(s.key,selected,accuracy));
-};
-
-function renderSpin(distance,pull){
+$('remaining').oninput=render;
+function shotSpin(distance,pull,remaining){
+ return spinCorrections({distance,lateralYards:pull.windLateralYards,
+  longitudinalYards:pull.windLongitudinalYards,remaining});
+}
+function spinLabel(value,negative,positive,compact=false){
+ if(value===null||!Number.isFinite(value))return '—';
+ const bars=Number(Math.abs(value).toFixed(2));
+ if(compact)return bars===0 ? '0' : bars+(value<0?negative:positive);
+ return bars===0 ? '0 bars' : (value<0?negative:positive)+' '+bars+(bars===1?' bar':' bars');
+}
+function spinForRow(key,distance,pull){
+ const override=$('remaining');
+ return shotSpin(distance,pull,key===s.key&&(override.value!==''||override.validity.badInput)
+  ? override.valueAsNumber : undefined);
+}
+function renderSpin(distance,spin){
  const rollout=estimateRollout(distance);
- const remaining=$('remaining');
- const useEstimate=remaining.value===''&&!remaining.validity.badInput;
- remaining.placeholder=fmt(rollout.firstToSecond);
+ $('remaining').placeholder=fmt(rollout.firstToSecond);
  $('rolloutEstimate').textContent=fmt(rollout.total)+' yd total · '+fmt(rollout.firstToSecond)+' yd first to second bounce · '+fmt(rollout.afterSecond)+' yd after second bounce';
- const {landingAngle,lateralOffset,side,windSpin}=spinCorrections({
-  distance,lateralYards:pull.windLateralYards,longitudinalYards:pull.windLongitudinalYards,
-  remaining:useEstimate ? rollout.firstToSecond : remaining.valueAsNumber,finishError:$('finishError').valueAsNumber
- });
+ const {landingAngle,lateralOffset,side,windSpin}=spin;
  $('landingAngle').textContent=landingAngle===null ? '—' : landingAngle.toFixed(2)+'°';
- const label=(value,negative,positive)=>{
-  if(value===null||!Number.isFinite(value))return '—';
-  const bars=Number(Math.abs(value).toFixed(2));
-  return bars===0 ? '0 bars' : (value<0 ? negative : positive)+' '+bars+(bars===1?' bar':' bars');
- };
  $('landingOffsetYards').textContent=lateralOffset===null ? '—'
   : lateralOffset===0 ? '0 yd' : fmt(Math.abs(lateralOffset))+' yd '+(lateralOffset<0?'left':'right');
- $('landingSpin').textContent=label(side,'Left','Right');
- $('windSpin').textContent=label(windSpin,'Remove backspin or add topspin','Add backspin');
+ $('landingSpin').textContent=spinLabel(side,'Left','Right');
+ $('windSpin').textContent=spinLabel(windSpin,'Remove backspin or add topspin','Add backspin');
 }
 function render(){
  for(const [i,k] of keys.entries()){
@@ -97,9 +98,12 @@ function render(){
   row.classList.toggle('active',k===s.key);row.cells[0].textContent=c.name.replace(/^(The |Beginner )/,'');row.cells[0].title=categories[k][0]+' · '+c.name+' L'+slot(k).level;
   const distances=[0,.25,.5,.75,1].map(f=>c.min+(c.full-c.min)*f).concat(c.selected,ref*(1+s.settings.balls[s.ball]/100));
   distances.forEach((d,j)=>{const r=compute(k,d,c.accuracy);row.cells[j+1].textContent=fmt(r.final);row.cells[j+1].title=fmt(d)+' yd · '+(r.error??'rings')});
+  const spin=spinForRow(k,c.selected,compute(k,c.selected,c.accuracy));
+  row.cells[8].textContent=spinLabel(spin.windSpin,'T','B',true);
+  row.cells[9].textContent=spinLabel(spin.side,'L','R',true);
  }
  const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
- renderSpin(c.selected,r);
+ renderSpin(c.selected,spinForRow(s.key,c.selected,r));
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));

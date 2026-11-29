@@ -1,4 +1,4 @@
-# Fairway Wind · V1.2.6
+# Fairway Wind · V1.3.0
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -53,6 +53,6 @@ B is reference MPH per ring at 100 accuracy. Rough irons use 2 from player calib
 
 ## Spin corrections
 
-The landing heading uses the wind displacement that the ring pull cancels. The experimental approximation assumes constant horizontal acceleration, the first bounce on the original line, and rollout initially following the landing heading. Divide sideways wind displacement by carry plus longitudinal wind displacement to get the landing slope. Multiply by first-to-second-bounce yards to estimate the sideways offset at the next bounce, then divide by 0.66% of carry per side bar (66% of the top/backspin conversion). Top/backspin converts a measured long or short finish error using 1% of carry per bar.
+The landing heading uses the wind displacement that the ring pull cancels. The experimental approximation assumes constant horizontal acceleration, the first bounce on the original line, and rollout initially following the landing heading. Divide sideways wind displacement by carry plus longitudinal wind displacement to get the landing slope. Multiply by first-to-second-bounce yards to estimate the sideways offset at the next bounce, then divide by 0.66% of carry per side bar (66% of the top/backspin conversion). The wind adjustment uses 20% of the existing along-shot and cross-shot wind displacement components. Along-shot yards convert to top/backspin at 1% of carry per bar. Cross-shot yards add to the landing-heading offset before converting to sidespin. Each club row shows spin for its selected yardage.
 
 The default post-landing distance is 33% of first-bounce carry for every club. Under the assumed 2.0/5.0 guide split, 40% of that distance is from first to second bounce and 60% is after the second bounce. The chart displays the estimated sideways offset at the second bounce and converts it to modeled sidespin. The override changes the first-to-second-bounce yardage. These percentages are model assumptions.

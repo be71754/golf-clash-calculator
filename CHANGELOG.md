@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.0 · 2026-11-29
+
+Show per-club spin using 20% of the directional wind displacement, with the landing-heading offset included in sidespin.
+
 ## V1.2.6 · 2026-11-28
 
 Label wind bearings and keep direct headwind and tailwind exactly free of lateral displacement.

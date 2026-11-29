@@ -48,7 +48,7 @@ export function estimateRollout(distance) {
 
 // With constant horizontal wind acceleration, an upwind aim cancels
 // displacement at touchdown but leaves a downwind velocity component.
-export function spinCorrections({distance, lateralYards, longitudinalYards, remaining, finishError}) {
+export function spinCorrections({distance, lateralYards, longitudinalYards, remaining=estimateRollout(distance).firstToSecond}) {
  if (!(distance>0) || !Number.isFinite(distance))
   return {landingAngle:null, lateralOffset:null, side:null, windSpin:null};
 
@@ -57,11 +57,14 @@ export function spinCorrections({distance, lateralYards, longitudinalYards, rema
  const lateralOffset=slope===0 ? 0 : slope*remaining;
  const topBackYardsPerBar=0.01*distance;
  const sideYardsPerBar=0.66*topBackYardsPerBar;
+ // Scale the wind vector once, then use its existing along-shot and cross-shot components.
+ const windSideYards=0.2*lateralYards;
+ const windLengthYards=0.2*longitudinalYards;
  const hasOffset=Number.isFinite(lateralOffset) && (slope===0 || remaining>=0);
  return {
   landingAngle:Number.isFinite(slope) ? Math.atan(slope)*180/Math.PI : null,
   lateralOffset:hasOffset ? lateralOffset : null,
-  side:hasOffset ? (lateralOffset===0 ? 0 : -lateralOffset/sideYardsPerBar) : null,
-  windSpin:Number.isFinite(finishError) ? finishError/topBackYardsPerBar : null
+  side:hasOffset ? (-(lateralOffset+windSideYards)/sideYardsPerBar || 0) : null,
+  windSpin:Number.isFinite(windLengthYards) ? windLengthYards/topBackYardsPerBar : null
  };
 }
