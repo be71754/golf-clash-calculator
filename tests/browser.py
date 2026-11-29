@@ -67,6 +67,26 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  page.locator('#edit').click();assert page.get_by_label('Accuracy',exact=True).get_attribute('placeholder')=='105'
  page.locator('#close').click();page.get_by_role('button',name='Bag 1',exact=True).click()
  assert page.locator('#perks').inner_text()=='Perks 0/3'
+ # Reset operates on shot inputs and keeps saved equipment and settings.
+ page.get_by_role('button',name='Bag 2',exact=True).click()
+ change('wind',12)
+ change('angle',45)
+ page.locator('#quick button').last.click()
+ page.locator('#ball').select_option('3')
+ page.locator('#distance').press('Home')
+ change('yards',225)
+ change('remaining',20)
+ saved=lambda:page.evaluate("JSON.parse(localStorage.getItem('fairway-v1'))")
+ before=saved()
+ page.get_by_role('button',name='Reset shot',exact=True).click()
+ after=saved()
+ assert [after[k] for k in ['wind','angle','elevation','ball','pct']]==[0,0,0,0,100]
+ assert page.locator('#remaining').input_value()=='' and page.locator('#total').inner_text()=='0'
+ assert page.locator('#yards').input_value()=='220'
+ assert after['settings']==before['settings'] and after['bag']==before['bag'] and after['key']==before['key']
+ for key in ['drivers','woods','longirons','shortirons','wedges','roughirons','sandwedges']:
+  before['bags'][1][key]['yards']=None
+ assert before['bags']==after['bags']
  assert not errors,errors
  print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()

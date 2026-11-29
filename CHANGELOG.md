@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.3 · 2026-11-29
+
+Add a Reset shot button for shot inputs and distance overrides.
+
 ## V1.3.2 · 2026-11-29
 
 Scale sidespin by recommended top/backspin and cap it at five bars.

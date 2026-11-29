@@ -17,7 +17,8 @@ function effectiveStat(bag,key,slot,stat,manual=true){
  return Math.max(0,(bag.perks??[]).reduce((v,p)=>v+(p.effects[key]?.[stat]??0),base));
 }
 const freshClub=()=>({club:1,level:1,overrides:{},min:null,yards:null});
-const fresh=()=>({version:1,bag:0,key:'drivers',wind:10,angle:0,elevation:0,ball:0,pct:100,settings:defaults(),
+const shotDefaults={wind:0,angle:0,elevation:0,ball:0,pct:100};
+const fresh=()=>({version:1,bag:0,key:'drivers',...shotDefaults,settings:defaults(),
  bags:Array.from({length:5},()=>Object.fromEntries(keys.map(k=>[k,freshClub()])))});
 const bounded=(v,min,max=Infinity)=>Number.isFinite(v)&&v>=min&&v<=max;
 const integer=(v,min,max)=>Number.isInteger(v)&&bounded(v,min,max);
@@ -74,6 +75,15 @@ for(const k of keys){
  for(let i=0;i<10;i++)tr.insertCell();
 }
 function update(){persist();render()}
+function clearAimingYards(){
+ for(const key of keys)slot(key).yards=null;
+}
+$('resetShot').onclick=()=>{
+ Object.assign(s,shotDefaults);
+ clearAimingYards();
+ $('remaining').value='';
+ update();
+};
 $('remaining').oninput=render;
 function shotSpin(distance,pull,remaining){
  return spinCorrections({distance,lateralYards:pull.windLateralYards,
@@ -131,7 +141,7 @@ function render(){
 for(const id of ['wind','angle','elevation','ball','distance','yards']){
  $(id).oninput=()=>{const el=$(id);if(!el.validity.valid||el.value==='')return;
  if(id==='yards')slot().yards=Number(el.value);
- else if(id==='distance'){s.pct=Number(el.value);for(const k of keys)slot(k).yards=null}
+ else if(id==='distance'){s.pct=Number(el.value);clearAimingYards()}
  else s[id]=Number(el.value);update()};
  $(id).onblur=()=>{if(id==='yards')$('yards').value=Number(clubInfo(s.key).selected.toFixed(4));else if(['wind','angle'].includes(id))$(id).value=s[id]};
 }

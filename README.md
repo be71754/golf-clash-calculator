@@ -1,4 +1,4 @@
-# Fairway Wind · V1.3.2
+# Fairway Wind · V1.3.3
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -58,3 +58,5 @@ The landing heading uses the wind displacement that the ring pull cancels. The e
 The default post-landing distance is 33% of first-bounce carry for every club. Under the assumed 2.0/5.0 guide split, 40% of that distance is from first to second bounce and 60% is after the second bounce. The chart displays the estimated sideways offset at the second bounce and converts it to modeled sidespin. The override changes the first-to-second-bounce yardage. These percentages are model assumptions.
 
 Scale the combined sidespin by 1 plus signed top/backspin bars divided by 9. Backspin is positive. Bound the multiplier from 0 to 2 and the output to 5 bars in either direction.
+
+**Reset shot** sets wind, angle and elevation to zero, selects P0 and restores the slider to 100%. It clears manual aiming yards in the active bag and the bounce-distance override.
