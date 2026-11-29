@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.6
+
+Show the original opposing pull alongside the wind and corrected pull on the dial, with signed angle change and final rings. Based on the V1.3.3 directional elevation engine.
+
 ## V1.3.3 · 2026-11-29
 
 Add a Reset shot button for shot inputs and distance overrides.

@@ -131,6 +131,10 @@ function render(){
  const heading=normalize(s.angle);
  $('windDirection').textContent=cardinalWinds[heading]??
   ((heading<90||heading>270 ? 'Quartering tailwind' : 'Quartering headwind')+(heading<180?' · wind right':' · wind left'));
+ $('opposing').hidden=r.pull==null;
+ $('opposing').style.transform='rotate('+normalize(heading+180)+'deg)';
+ $('pullSummary').textContent=r.pull==null ? (r.error??'No pull') :
+  fmt(r.pull)+'° · '+(r.delta>0?'+':'')+fmt(r.delta)+'° change · '+fmt(r.final)+' rings';
  $('wa').style.transform='rotate('+s.angle+'deg)';$('pa').hidden=r.pull==null;$('pa').style.transform='rotate('+r.pull+'deg)';
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
  [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*22.5===normalize(s.angle)));

@@ -88,3 +88,16 @@ test('Topspin reduces sidespin and backspin increases it, with a five-bar limit'
  assert.equal(side(-45),0);
  assert.equal(side(45,13.2),-5);
 });
+
+test('Directional elevation worked example and sensitivity endpoints',()=>{
+ const shot={angle:45,elevation:.2};
+ const r=run(shot);
+ near(r.final,Math.sqrt(122));
+ near(r.delta,-5.194428908,1e-8);
+ near(r.pull,225+r.delta);
+ near(run({...shot,dynamic:true}).pull,r.pull);
+ near(run({...shot,sensitivity:1}).delta,0);
+ near(run({...shot,sensitivity:.5}).pull,180+Math.atan2(1.1,1.2)*180/Math.PI);
+ for(const angle of [0,90,180,270])near(run({...shot,angle,dynamic:true}).delta,0);
+ assert.ok(run({...shot,elevation:-.2}).delta>0);
+});

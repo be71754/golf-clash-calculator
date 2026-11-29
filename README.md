@@ -1,10 +1,10 @@
-# Fairway Wind · V1.3.3
+# Fairway Wind · V1.3.6
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
 ## During play
 
-Choose one of five bags and tap a club row. Edit club selects the club and level and accepts optional stat overrides. Blank overrides use the dataset. Enter the displayed wind in mph. Wind angle is the direction it blows toward, clockwise from the shot line. Green shows the wind and copper shows the actual pull. At 0° wind the pull arrow points back toward the tee.
+Choose one of five bags and tap a club row. Edit club selects the club and level and accepts optional stat overrides. Blank overrides use the dataset. Enter the displayed wind in mph. Wind angle is the direction it blows toward, clockwise from the shot line. Green shows wind, dashed slate shows the original opposing pull, and copper shows the elevation-corrected pull. The signed change compares the two pull directions. Dynamic ring integration changes only the ring count. Preferential longitudinal elevation scaling is an experimental gameplay assumption. At 0° wind the pull arrow points back toward the tee.
 
 Min through Full interpolate between the bag slot's minimum and individual club power, both scaled for the ball. Max uses the ball-scaled category reference maximum. Selected uses the slider across each club's own range. Manual yards override the selected club only and represent actual yards, already including any ball benefit. Moving the distance slider clears manual yardages in the active bag. Power-ball selection never scales a manually entered distance twice. Full and Max can coincide. All rows display final rings.
 
