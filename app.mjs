@@ -58,7 +58,7 @@ function clubInfo(key){
 const fmt=v=>v==null?'—':Number(v.toFixed(s.settings.precision)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:4});
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
- return calculate({category:key,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ return calculate({category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.8
+
+Restore The B52 to 1 MPH per ring at 100 accuracy and reference distance in every bag.
+
 ## V1.3.7
 
 Calculate longitudinal elevation displacement independently of wind direction and show it in pull details.

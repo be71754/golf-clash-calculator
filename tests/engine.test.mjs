@@ -103,3 +103,11 @@ test('Five percent grade adds half a longitudinal ring to a ten-ring crosswind',
  near(run({angle:180,elevation:.05}).final,9.5);
  near(run({wind:0,elevation:.05}).final,0);
 });
+
+test('B52 uses 1 MPH per ring across saved long iron calibrations',()=>{
+ const shot={category:'longirons',distance:135,reference:135,intercept:.1919,coefficient:.001395};
+ for(const mphPerRing of [undefined,.7,.9]){
+  near(run({...shot,clubName:'The B52',mphPerRing}).baseline,10);
+  near(run({...shot,clubName:'The Goliath',mphPerRing}).baseline,10/(mphPerRing??.7));
+ }
+});

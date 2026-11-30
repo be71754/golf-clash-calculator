@@ -1,4 +1,4 @@
-# Fairway Wind · V1.3.7
+# Fairway Wind · V1.3.8
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -49,7 +49,7 @@ Select Perks on a bag and enter the name and signed changes shown on your perk c
 
 Accuracy above 100 extrapolates the experimental ring-width equation. If its predicted width becomes nonpositive, the calculator displays an out-of-model message. No level-specific perk values are prefilled. Source: [Golf Clash perk types](https://playdemic.helpshift.com/hc/en/6-golf-clash/faq/1478-what-are-perks-in-golf-clash/).
 
-B is reference MPH per ring at 100 accuracy. Rough irons use 2 from player calibration. Sand wedges provisionally use 2. Long irons use 0.7. Other categories use 1. Adjust B independently per category in Settings.
+B is reference MPH per ring at 100 accuracy. Rough irons use 2 from player calibration. Sand wedges provisionally use 2. The B52 uses a fixed 1 MPH per ring. Other long irons default to 0.7. Other categories use 1. Adjust B independently per category in Settings.
 
 ## Spin corrections
 
