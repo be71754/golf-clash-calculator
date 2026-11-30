@@ -26,7 +26,7 @@ function valid(s){
  try{
   const p=s.settings;
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
-  typeof p.dynamic==='boolean'&&bounded(p.sensitivity,0,1)&&integer(p.precision,0,4)&&p.balls.length===6&&p.balls.every(v=>bounded(v,0))&&
+  (p.fullBaseline===undefined||typeof p.fullBaseline==='boolean')&&typeof p.dynamic==='boolean'&&bounded(p.sensitivity,0,1)&&integer(p.precision,0,4)&&p.balls.length===6&&p.balls.every(v=>bounded(v,0))&&
   keys.every(k=>{const [ref,i,c,ratio=referenceWindPerRing(k)]=p.model[k];return bounded(ratio,Number.MIN_VALUE)&& bounded(ref,Number.MIN_VALUE)&&bounded(c,0)&&Number.isFinite(i)&&i>100*c})&&
   s.bags.length===5&&s.bags.every(b=>validPerks(b.perks)&&keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
   [x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0))&&
@@ -58,7 +58,7 @@ function clubInfo(key){
 const fmt=v=>v==null?'—':Number(v.toFixed(s.settings.precision)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:4});
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
- return calculate({category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ return calculate({fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -125,6 +125,7 @@ function render(){
  renderSpin(c.selected,spinForRow(s.key,c.selected,r));
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
+ $('baselineMode').value=s.settings.fullBaseline?'full':'standard';
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));
  $('perks').textContent='Perks '+(s.bags[s.bag].perks??[]).filter(p=>p.name||Object.keys(p.effects).length).length+'/3';
  $('ev').textContent=s.elevation+'%';$('selected').textContent=c.name+' · L'+slot().level;$('total').textContent=r.error??fmt(r.final);
@@ -210,6 +211,7 @@ function settings(p=structuredClone(s.settings)){
  const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=applyCalibration(data);update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
  apply=state=>{readModel();p.dynamic=dyn.checked;p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
 }
+$('baselineMode').onchange=()=>{s.settings.fullBaseline=$('baselineMode').value==='full';update()};
 $('settings').onclick=()=>settings();
 render();
 if('serviceWorker' in navigator){

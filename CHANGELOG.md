@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.3.9
+
+Add a reversible full-distance baseline experiment with club accuracy and longitudinal ring resizing.
+
 ## V1.3.8
 
 Restore The B52 to 1 MPH per ring at 100 accuracy and reference distance in every bag.

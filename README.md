@@ -1,6 +1,10 @@
-# Fairway Wind · V1.3.8
+# Fairway Wind · V1.3.9
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
+
+## Full-distance experiment
+
+Choose **Experimental · full-distance 1:1** under Baseline model to start every positive-distance shot at wind divided by the club accuracy divisor. Both wind components use that full baseline. Actual yards determine physical width. Only movement along the shot line resizes the rings during the pull. Elevation and lateral sensitivity apply as usual. Select Standard club calibration to return to the previous model with the same inputs.
 
 ## During play
 

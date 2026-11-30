@@ -9,7 +9,7 @@ export function referenceWindPerRing(category) {
  return category==='roughirons'||category==='sandwedges' ? 2 : 1;
 }
 export const normalize = a => ((a % 360) + 360) % 360;
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, mphPerRing=referenceWindPerRing(category)}) {
  if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
@@ -17,8 +17,8 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  intercept<=100*coefficient || sensitivity<0 || sensitivity>1 || elevation<-.5 || elevation>1) return fail('Check inputs');
  const k=(intercept-coefficient*accuracy)/10;
  if(k<=0)return fail('Accuracy exceeds ring model');
- const divisor=10*k/(intercept-100*coefficient), multiplier=distance/reference;
- const baseline=wind/mphPerRing/divisor*multiplier;
+ const divisor=10*k/(intercept-100*coefficient), multiplier=fullBaseline && distance>0 ? 1 : distance/reference;
+ const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier;
  const heading=normalize(angle), theta=heading*Math.PI/180;
  const crosswind=heading%180===0 ? 0 : Math.sin(theta);
  const alongWind=heading%180===90 ? 0 : Math.cos(theta);
@@ -27,14 +27,15 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const elevationRings=baseline*elevation;
  const longitudinal=longitudinalWind+elevationRings;
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
- const length=Math.hypot(a,b), end=Math.hypot(a,1-b);
+ const radialLateral=fullBaseline ? 0 : a;
+ const length=Math.hypot(radialLateral,b), end=Math.hypot(radialLateral,1-b);
  const t=length ? Math.max(0,Math.min(1,(b/length)/length)) : 0;
- if (dynamic && Math.hypot(a*t,1-b*t)<1e-7) return fail('Pull reaches tee');
+ if (dynamic && Math.hypot(radialLateral*t,1-b*t)<1e-7) return fail('Pull reaches tee');
  // Integral of inverse distance along a straight segment, expressed using endpoint distances.
  // The rationalized gap avoids cancellation when a segment nearly crosses the tee.
  let final=q;
  if(dynamic && length>1e-10){
-   const numerator=b>1 ? a*(a/(end+(b-1))) : end+(1-b);
+   const numerator=b>1 ? radialLateral*(radialLateral/(end+(b-1))) : end+(1-b);
    const gap=2*numerator/(1+end+length);
    final=q*Math.log1p(2*length/gap)/length;
  }

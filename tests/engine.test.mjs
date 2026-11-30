@@ -111,3 +111,20 @@ test('B52 uses 1 MPH per ring across saved long iron calibrations',()=>{
   near(run({...shot,clubName:'The Goliath',mphPerRing}).baseline,10/(mphPerRing??.7));
  }
 });
+
+test('Experimental full baseline retains accuracy, elevation and longitudinal resizing',()=>{
+ const shot={fullBaseline:true,dynamic:true,distance:180,mphPerRing:.7};
+ near(run({...shot,angle:90}).final,10);
+ near(run({...shot,angle:90,accuracy:0}).final,3.333333333,.00001);
+ for(const angle of [0,45,90,180,225,270]){
+  near(run({...shot,angle}).final,run({...shot,angle,distance:240}).final);
+ }
+ const k=(input.intercept-100*input.coefficient)/10;
+ for(const angle of [0,45,135,180]){
+  const b=k*10*Math.cos(angle*Math.PI/180);
+  near(run({...shot,angle}).final,-10*Math.log1p(-b)/b);
+ }
+ near(run({...shot,angle:90,elevation:.05}).elevationRings,.5);
+ near(run({...shot,distance:0}).final,0);
+ near(run({...shot,angle:90}).start,k*180);
+});
