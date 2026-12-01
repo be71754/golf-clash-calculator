@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.1
+
+Show elevation as a separate pull along the shot line in all models. Wind pull magnitude and bearing are independent of elevation.
+
 ## V1.4.0
 
 Add a compact experimental bag chart, a selected-club accuracy slider, and an independent perk-free Checkpoint Challenge setup.

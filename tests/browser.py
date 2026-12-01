@@ -113,6 +113,17 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  page.locator('#baselineMode').select_option('standard')
  assert page.locator('#rows tr').first.locator('td').count()==10
  assert saved()['bags']==bag_snapshot
+ for mode in ['standard','full','challenge']:
+  page.locator('#baselineMode').select_option(mode)
+  change('wind',10);change('angle',90);change('elevation',0)
+  flat=page.locator('#pullSummary').inner_text()
+  for grade,direction in [(5,'tee'),(-5,'hole')]:
+   change('elevation',grade)
+   assert page.locator('#pullSummary').inner_text()==flat
+   assert page.locator('#elevationMove').inner_text().endswith(direction)
+   assert page.locator('#rows small').count()>0
+  change('elevation',0)
+  assert page.locator('#elevationMove').inner_text()==''
  assert not errors,errors
  print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()

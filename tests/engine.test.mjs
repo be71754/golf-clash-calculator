@@ -11,10 +11,18 @@ test('Zero accuracy, half distance and over maximum',()=>{
 test('Zero wind and zero distance',()=>{for(const p of [{distance:0},{wind:0}]){const r=run({...p,dynamic:true});assert.equal(r.final,0);assert.equal(r.pull,null)}});
 test('Cardinal wind and opposite pull',()=>{for(const angle of [0,90,180,270])near(run({angle}).pull,(angle+180)%360)});
 test('Headwind and tailwind integrate with correct sign',()=>{assert.ok(run({dynamic:true}).final>10);assert.ok(run({dynamic:true,angle:180}).final<10)});
-test('Directional elevation and mirror symmetry',()=>{
- near(run({angle:90,elevation:.5}).final,Math.hypot(10,5));near(run({elevation:.5}).longitudinal,-15);
- const r=run({angle:45,elevation:.5}),m=run({angle:315,elevation:.5});near(r.pull,180+Math.atan2(Math.SQRT1_2,Math.SQRT1_2+.5)*180/Math.PI);near(r.lateral,-m.lateral);near(r.delta,-m.delta);
- near(run({angle:90,elevation:.5,sensitivity:.5}).final,Math.hypot(12.5,5))});
+test('Elevation only contributes a second pull across models and bearings',()=>{
+ for(const fullBaseline of [false,true])for(const dynamic of [false,true])for(const angle of [0,45,90,180,270,315]){
+  const shot={angle,dynamic,fullBaseline,sensitivity:.5};
+  const flat=run(shot);
+  for(const elevation of [-.2,.05,1]){
+   const r=run({...shot,elevation});
+   near(r.final,flat.final);near(r.pull,(angle+180)%360);
+   near(r.lateral,flat.lateral);near(r.longitudinal,flat.longitudinal);
+   near(r.elevationRings,r.baseline*elevation);
+  }
+ }
+});
 test('Analytical integration agrees with 100000-step independent midpoint integration',()=>{
  for(const [angle,wind] of [[0,10],[180,10],[90,60],[357,170],[45,20]]){
  const r=run({angle,wind,dynamic:true}),k=(input.intercept-100*input.coefficient)/10;
@@ -94,13 +102,13 @@ test('Five percent grade adds half a longitudinal ring to a ten-ring crosswind',
   const shot={angle,elevation:sign*.05};
   const r=run(shot);
   near(r.elevationRings,sign*.5);
-  near(r.longitudinal,-sign*.5);
+  near(r.longitudinal,0);
   near(r.windLongitudinalYards,0);
-  near(r.final,Math.hypot(10,.5));
-  near(r.delta,(angle===90?-1:1)*sign*2.862405226);
+  near(r.final,10);
+  near(r.delta,0);
   near(run({...shot,dynamic:true}).pull,r.pull);
  }
- near(run({angle:180,elevation:.05}).final,9.5);
+ near(run({angle:180,elevation:.05}).final,10);
  near(run({wind:0,elevation:.05}).final,0);
 });
 

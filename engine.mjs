@@ -22,10 +22,10 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const heading=normalize(angle), theta=heading*Math.PI/180;
  const crosswind=heading%180===0 ? 0 : Math.sin(theta);
  const alongWind=heading%180===90 ? 0 : Math.cos(theta);
- const lateral=baseline*crosswind*(1+elevation*sensitivity);
+ const lateral=baseline*crosswind;
  const longitudinalWind=baseline*alongWind;
  const elevationRings=baseline*elevation;
- const longitudinal=longitudinalWind+elevationRings;
+ const longitudinal=longitudinalWind;
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
  const radialLateral=fullBaseline ? 0 : a;
  const length=Math.hypot(radialLateral,b), end=Math.hypot(radialLateral,1-b);
@@ -40,7 +40,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
    final=q*Math.log1p(2*length/gap)/length;
  }
  const pull=q ? normalize(Math.atan2(-lateral,-longitudinal)*180/Math.PI) : null;
- const result={windLateralYards:a*distance,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
+ const result={windLateralYards:a*distance*(1+elevation*sensitivity),windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
