@@ -12,3 +12,5 @@
 
 #face #opposing{height:49%;background:repeating-linear-gradient(to bottom,#40506a 0 4px,transparent 4px 6px)}
 .legend span,.legend output{color:#40506a}
+
+[hidden]{display:none!important}#accuracyControl input{width:100%}

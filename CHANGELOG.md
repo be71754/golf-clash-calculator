@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.0
+
+Add a compact experimental bag chart, a selected-club accuracy slider, and an independent perk-free Checkpoint Challenge setup.
+
 ## V1.3.9
 
 Add a reversible full-distance baseline experiment with club accuracy and longitudinal ring resizing.

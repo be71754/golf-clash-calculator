@@ -87,6 +87,32 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  for key in ['drivers','woods','longirons','shortirons','wedges','roughirons','sandwedges']:
   before['bags'][1][key]['yards']=None
  assert before['bags']==after['bags']
+ # Both experiments condense to five columns. Challenge equipment stays independent.
+ page.locator('#baselineMode').select_option('full')
+ assert page.locator('#rows tr').first.locator('td').count()==5
+ assert page.locator('#accuracyValue').inner_text()=='105'
+ page.locator('#accuracy').press('Home')
+ page.locator('#resetAccuracy').click()
+ assert page.locator('#accuracyValue').inner_text()=='105'
+ bag_snapshot=saved()['bags']
+ page.locator('#baselineMode').select_option('challenge')
+ assert page.locator('#bags').is_hidden() and page.locator('#perks').is_hidden()
+ page.locator('#edit').click()
+ page.get_by_label('Club',exact=True).select_option(index=2)
+ page.locator('#save').click()
+ page.locator('#accuracy').press('Home')
+ change('wind',10)
+ page.locator('#accuracy').press('ArrowRight')
+ assert page.locator('#accuracyValue').inner_text()=='1'
+ assert saved()['bags']==bag_snapshot
+ challenge_name=page.locator('#selected').inner_text()
+ page.reload();page.wait_for_selector('#rows tr')
+ assert page.locator('#baselineMode').input_value()=='challenge'
+ assert page.locator('#selected').inner_text()==challenge_name
+ assert page.locator('#accuracyValue').inner_text()=='1'
+ page.locator('#baselineMode').select_option('standard')
+ assert page.locator('#rows tr').first.locator('td').count()==10
+ assert saved()['bags']==bag_snapshot
  assert not errors,errors
  print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()

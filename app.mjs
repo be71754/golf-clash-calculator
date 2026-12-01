@@ -17,9 +17,10 @@ function effectiveStat(bag,key,slot,stat,manual=true){
  return Math.max(0,(bag.perks??[]).reduce((v,p)=>v+(p.effects[key]?.[stat]??0),base));
 }
 const freshClub=()=>({club:1,level:1,overrides:{},min:null,yards:null});
+const freshSet=()=>Object.fromEntries(keys.map(k=>[k,freshClub()]));
 const shotDefaults={wind:0,angle:0,elevation:0,ball:0,pct:100};
 const fresh=()=>({version:1,bag:0,key:'drivers',...shotDefaults,settings:defaults(),
- bags:Array.from({length:5},()=>Object.fromEntries(keys.map(k=>[k,freshClub()])))});
+ challenge:freshSet(),bags:Array.from({length:5},freshSet)});
 const bounded=(v,min,max=Infinity)=>Number.isFinite(v)&&v>=min&&v<=max;
 const integer=(v,min,max)=>Number.isInteger(v)&&bounded(v,min,max);
 function valid(s){
@@ -28,12 +29,16 @@ function valid(s){
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
   (p.fullBaseline===undefined||typeof p.fullBaseline==='boolean')&&typeof p.dynamic==='boolean'&&bounded(p.sensitivity,0,1)&&integer(p.precision,0,4)&&p.balls.length===6&&p.balls.every(v=>bounded(v,0))&&
   keys.every(k=>{const [ref,i,c,ratio=referenceWindPerRing(k)]=p.model[k];return bounded(ratio,Number.MIN_VALUE)&& bounded(ref,Number.MIN_VALUE)&&bounded(c,0)&&Number.isFinite(i)&&i>100*c})&&
-  s.bags.length===5&&s.bags.every(b=>validPerks(b.perks)&&keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
+  (p.challengeMode===undefined||typeof p.challengeMode==='boolean')&&
+  (!p.challengeMode||p.fullBaseline===true)&&
+  (s.challenge===undefined||!s.challenge.perks)&&
+  s.bags.length===5&&s.bags.concat(s.challenge===undefined?[]:[s.challenge]).every(b=>validPerks(b.perks)&&keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
   [x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0))&&
   (x.min===null||x.min<=(x.overrides.power??club.power[x.level-1]))}));
  }catch{return false}
 }
 function applyCalibration(state){
+ state.challenge??=freshSet();
  const settings=state.settings;
  if(settings.longIronCalibration!==1){
   const longIron=settings.model.longirons;
@@ -47,10 +52,11 @@ try{const saved=JSON.parse(localStorage.getItem('fairway-v1'));if(valid(saved))s
 function persist(){try{localStorage.setItem('fairway-v1',JSON.stringify(s))}catch{$('status').textContent='Device storage unavailable'}}
 function btn(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b}
 function options(el,labels){el.replaceChildren(...labels.map((l,i)=>new Option(l,i)))}
-const slot=(key=s.key)=>s.bags[s.bag][key];
+const equipment=(state=s)=>state.settings.challengeMode?state.challenge:state.bags[state.bag];
+const slot=(key=s.key)=>equipment()[key];
 function clubInfo(key){
  const x=slot(key),c=db[key][x.club],factor=1+s.settings.balls[s.ball]/100;
- const bag=s.bags[s.bag],full=effectiveStat(bag,key,x,'power')*factor;
+ const bag=equipment(),full=effectiveStat(bag,key,x,'power')*factor;
  const min=Math.min((x.min??categories[key][1])*factor,full);
  return {name:c.name,accuracy:effectiveStat(bag,key,x,'accuracy'),min,full,
  selected:x.yards??(min+(full-min)*s.pct/100)};
@@ -111,21 +117,48 @@ function renderSpin(distance,spin){
  $('landingSpin').textContent=spinLabel(side,'Left','Right');
  $('windSpin').textContent=spinLabel(windSpin,'Remove backspin or add topspin','Add backspin');
 }
+const header=$('rows').closest('table').tHead.rows[0];
+const standardColumns=Array.from(header.cells,cell=>cell.textContent);
+const compactColumns=['Club','Accuracy','Pull rings','Top/Back','Side'];
 function render(){
+ const compact=!!s.settings.fullBaseline,challenge=!!s.settings.challengeMode;
+ const columns=compact?compactColumns:standardColumns;
+ if(header.cells.length!==columns.length){
+  header.replaceChildren(...columns.map(label=>{const th=document.createElement('th');th.textContent=label;return th}));
+  for(const row of $('rows').rows){
+   row.replaceChildren();
+   for(const label of columns)row.insertCell();
+  }
+ }
+ $('bags').hidden=$('perks').hidden=challenge;
+ $('tableTitle').textContent=challenge?'Checkpoint Challenge':'Bag adjustments';
+ $('distanceControl').hidden=compact;
+ $('accuracyControl').hidden=!compact;
  for(const [i,k] of keys.entries()){
   const c=clubInfo(k),row=$('rows').rows[i],ref=s.settings.model[k][0];
   row.classList.toggle('active',k===s.key);row.cells[0].textContent=c.name.replace(/^(The |Beginner )/,'');row.cells[0].title=categories[k][0]+' · '+c.name+' L'+slot(k).level;
+  const selected=compute(k,c.selected,c.accuracy);
+  if(compact){
+   row.cells[1].textContent=fmt(c.accuracy);
+   row.cells[2].textContent=fmt(selected.final);
+   row.cells[2].title=selected.error??'Corrected pull in rings';
+  }else{
   const distances=[0,.25,.5,.75,1].map(f=>c.min+(c.full-c.min)*f).concat(c.selected,ref*(1+s.settings.balls[s.ball]/100));
   distances.forEach((d,j)=>{const r=compute(k,d,c.accuracy);row.cells[j+1].textContent=fmt(r.final);row.cells[j+1].title=fmt(d)+' yd · '+(r.error??'rings')});
-  const spin=spinForRow(k,c.selected,compute(k,c.selected,c.accuracy));
-  row.cells[8].textContent=spinLabel(spin.windSpin,'T','B',true);
-  row.cells[9].textContent=spinLabel(spin.side,'L','R',true);
+  }
+  const spin=spinForRow(k,c.selected,selected);
+  row.cells[columns.length-2].textContent=spinLabel(spin.windSpin,'T','B',true);
+  row.cells[columns.length-1].textContent=spinLabel(spin.side,'L','R',true);
  }
  const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
  renderSpin(c.selected,spinForRow(s.key,c.selected,r));
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
- $('baselineMode').value=s.settings.fullBaseline?'full':'standard';
+ $('baselineMode').value=challenge?'challenge':compact?'full':'standard';
+ $('accuracy').max=Math.max(challenge?100:120,Math.ceil(c.accuracy),Math.ceil(effectiveStat(equipment(),s.key,slot(),'accuracy',false)));
+ $('accuracy').value=c.accuracy;
+ $('accuracyValue').textContent=fmt(c.accuracy);
+ $('resetAccuracy').disabled=slot().overrides.accuracy===undefined;
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));
  $('perks').textContent='Perks '+(s.bags[s.bag].perks??[]).filter(p=>p.name||Object.keys(p.effects).length).length+'/3';
  $('ev').textContent=s.elevation+'%';$('selected').textContent=c.name+' · L'+slot().level;$('total').textContent=r.error??fmt(r.final);
@@ -161,15 +194,15 @@ $('close').onclick=()=>$('dialog').close();
 let apply;
 $('form').onsubmit=e=>{e.preventDefault();try{const candidate=structuredClone(s);apply(candidate);if(!valid(candidate))throw Error('Check the values. Minimum must fit club power, and the accuracy divisor must stay positive.');s=candidate;update();$('dialog').close()}catch(err){$('err').textContent=err.message}};
 function editor(draft=structuredClone(slot())){
- open('Edit '+categories[s.key][0]+' · Bag '+(s.bag+1));
+ open('Edit '+categories[s.key][0]+(s.settings.challengeMode?' · Checkpoint Challenge':' · Bag '+(s.bag+1)));
  const cat=db[s.key],c=cat[draft.club];
  const club=field('Club','',draft.club,cat.map(c=>c.name)),level=field('Level','',draft.level-1,c.power.map((_,i)=>i+1));
  club.onchange=()=>editor({...freshClub(),club:+club.value});
  level.onchange=()=>editor({...draft,level:+level.value+1,overrides:{}});
- const hint=document.createElement('small');hint.textContent='Placeholders include perks. Enter the final in-game stat to override.';fields.append(hint);
- const inputs=stats.map(n=>{const el=field(n==='ballguide'?'Ball guide':n[0].toUpperCase()+n.slice(1),'number',draft.overrides[n]);el.placeholder=effectiveStat(s.bags[s.bag],s.key,draft,n,false);return el});
+ const hint=document.createElement('small');hint.textContent=s.settings.challengeMode?'Choose the club and level assigned in game.':'Placeholders include perks. Enter the final in-game stat to override.';fields.append(hint);
+ const inputs=stats.map(n=>{const el=field(n==='ballguide'?'Ball guide':n[0].toUpperCase()+n.slice(1),'number',draft.overrides[n]);el.placeholder=effectiveStat(equipment(),s.key,draft,n,false);return el});
  const min=field('Minimum yards · P0','number',draft.min);min.placeholder=categories[s.key][1];
- apply=state=>{draft.min=min.value===''?null:+min.value;draft.overrides={};inputs.forEach((el,i)=>{if(el.value!=='')draft.overrides[stats[i]]=+el.value});state.bags[state.bag][state.key]=draft};
+ apply=state=>{draft.min=min.value===''?null:+min.value;draft.overrides={};inputs.forEach((el,i)=>{if(el.value!=='')draft.overrides[stats[i]]=+el.value});equipment(state)[state.key]=draft};
 }
 $('edit').onclick=()=>editor();
 $('perks').onclick=()=>{
@@ -211,7 +244,14 @@ function settings(p=structuredClone(s.settings)){
  const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=applyCalibration(data);update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
  apply=state=>{readModel();p.dynamic=dyn.checked;p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
 }
-$('baselineMode').onchange=()=>{s.settings.fullBaseline=$('baselineMode').value==='full';update()};
+$('baselineMode').onchange=()=>{
+ const mode=$('baselineMode').value;
+ s.settings.fullBaseline=mode!=='standard';
+ s.settings.challengeMode=mode==='challenge';
+ update();
+};
+$('accuracy').oninput=()=>{slot().overrides.accuracy=$('accuracy').valueAsNumber;update()};
+$('resetAccuracy').onclick=()=>{delete slot().overrides.accuracy;update()};
 $('settings').onclick=()=>settings();
 render();
 if('serviceWorker' in navigator){
