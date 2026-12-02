@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.4
+
+Set the default crosswind drift to 1.33 yards per MPH and convert saved custom rates to the new units.
+
 ## V1.4.3
 
 Add a Carry & Drift view with adjustable wind rates, yard-to-ring conversion and the standard distance chart.

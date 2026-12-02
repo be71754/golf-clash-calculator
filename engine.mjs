@@ -8,7 +8,7 @@ export function referenceWindPerRing(category) {
  if(category==='longirons')return 0.7;
  return category==='roughirons'||category==='sandwedges' ? 2 : 1;
 }
-export const carryDriftDefaults=Object.freeze([1,0.5,1.333]);
+export const carryDriftDefaults=Object.freeze([1,0.5,1.33]);
 export const normalize = a => ((a % 360) + 360) % 360;
 export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, mphPerRing=referenceWindPerRing(category)}) {
  if(category==='longirons' && clubName==='The B52')mphPerRing=1;
@@ -27,10 +27,10 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  let lateral=baseline*crosswind;
  let longitudinalWind=baseline*alongWind;
  if(carryDrift && distance>0){
-  const [headRate,tailRate,driftPerFive]=carryDrift;
+  const [headRate,tailRate,driftPerMph]=carryDrift;
   const ringWidth=k*distance;
   const crossMph=wind*crosswind, alongMph=wind*alongWind;
-  const driftYards=crossMph*driftPerFive/5;
+  const driftYards=crossMph*driftPerMph;
   const carryYards=distance*alongMph*(alongMph<0?headRate:tailRate)/100;
   lateral=driftYards/ringWidth;
   longitudinalWind=carryYards/ringWidth;
