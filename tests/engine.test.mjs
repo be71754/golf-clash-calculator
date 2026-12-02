@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
+import {carryDriftDefaults,calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
 const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0,dynamic:false,reference:240,intercept:.25,coefficient:.001666666};
 const run=(x={})=>calculate({...input,...x});
 function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
@@ -154,4 +154,24 @@ test('Lateral then longitudinal pulls combine elevation only on the second leg',
   near(r.longPull,5-10*elevation);
   near(r.latPull,-10*Math.sin(2*Math.PI/3));
  }
+});
+
+test('Carry and drift convert signed yard offsets into club rings',()=>{
+ const shot={distance:150,carryDrift:carryDriftDefaults};
+ const tail=run(shot),head=run({...shot,angle:180}),cross=run({...shot,angle:90});
+ near(tail.carryYards,7.5);
+ near(head.carryYards,-15);
+ near(cross.driftYards,2.666);
+ near(cross.carryYards,0);
+ near(tail.longPull,-7.5/tail.start);
+ near(head.longPull,15/head.start);
+ near(cross.latPull,-2.666/cross.start);
+ near(run({...shot,angle:270}).latPull,-cross.latPull);
+ near(run({...shot,angle:45}).carryYards,7.5*Math.SQRT1_2);
+ near(run({...shot,angle:90,elevation:.05}).longPull,-.05*cross.baseline);
+ assert.ok(run({...shot,angle:90,accuracy:0}).latPull>cross.latPull);
+ assert.ok(run({...shot,dynamic:true}).longPull<tail.longPull);
+ const zero=run({...shot,distance:0});
+ near(zero.driftYards,0);near(zero.latPull,0);
+ near(run({...shot,angle:90,carryDrift:[1,.5,0]}).latPull,0);
 });

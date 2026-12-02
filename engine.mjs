@@ -8,13 +8,15 @@ export function referenceWindPerRing(category) {
  if(category==='longirons')return 0.7;
  return category==='roughirons'||category==='sandwedges' ? 2 : 1;
 }
+export const carryDriftDefaults=Object.freeze([1,0.5,1.333]);
 export const normalize = a => ((a % 360) + 360) % 360;
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, mphPerRing=referenceWindPerRing(category)}) {
  if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
  mphPerRing<=0 || accuracy<0 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||
  intercept<=100*coefficient || sensitivity<0 || sensitivity>1 || elevation<-.5 || elevation>1) return fail('Check inputs');
+ if(carryDrift && !carryDrift.every(rate=>Number.isFinite(rate)&&rate>=0))return fail('Check carry and drift rates');
  const k=(intercept-coefficient*accuracy)/10;
  if(k<=0)return fail('Accuracy exceeds ring model');
  const divisor=10*k/(intercept-100*coefficient), multiplier=fullBaseline && distance>0 ? 1 : distance/reference;
@@ -22,8 +24,17 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const heading=normalize(angle), theta=heading*Math.PI/180;
  const crosswind=heading%180===0 ? 0 : Math.sin(theta);
  const alongWind=heading%180===90 ? 0 : Math.cos(theta);
- const lateral=baseline*crosswind;
- const longitudinalWind=baseline*alongWind;
+ let lateral=baseline*crosswind;
+ let longitudinalWind=baseline*alongWind;
+ if(carryDrift && distance>0){
+  const [headRate,tailRate,driftPerFive]=carryDrift;
+  const ringWidth=k*distance;
+  const crossMph=wind*crosswind, alongMph=wind*alongWind;
+  const driftYards=crossMph*driftPerFive/5;
+  const carryYards=distance*alongMph*(alongMph<0?headRate:tailRate)/100;
+  lateral=driftYards/ringWidth;
+  longitudinalWind=carryYards/ringWidth;
+ }
  const elevationRings=baseline*elevation;
  const longitudinal=longitudinalWind;
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
@@ -54,7 +65,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const latPull=-lateral*sideScale;
  const longWindPull=-longitudinalWind*longScale;
  const longPull=longWindPull-elevationRings;
- const result={latPull,longWindPull,longPull,windLateralYards:a*distance*(1+elevation*sensitivity),windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
+ const result={...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinalWind*distance}:{}),latPull,longWindPull,longPull,windLateralYards:a*distance*(1+elevation*sensitivity),windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }

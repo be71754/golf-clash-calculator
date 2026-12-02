@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.2
+# Fairway Wind · V1.4.3
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -9,6 +9,12 @@ Choose **Experimental · full-distance 1:1** under Baseline model to start every
 ## Checkpoint Challenge
 
 Select Experimental · Checkpoint Challenge under Baseline model. Tap a category and use Edit club to enter the club and level assigned by the game, or move Accuracy to the displayed stat. Reset accuracy restores that club level. Challenge equipment is saved separately with no perks. The full-distance bag experiment uses the same compact chart and includes bag perks. Both views keep aiming yards for spin and physical ring widths.
+
+## Carry & Drift
+
+Choose **Experimental · Carry & Drift** under Baseline model. The standard distance columns show lateral rings first and longitudinal rings second. The defaults are 1% carry loss per MPH of headwind, 0.5% gain per MPH of tailwind, and 1.333 yards of drift per 5 MPH of crosswind. Edit these rates under Advanced settings. These are experimental estimates. The crosswind assumption uses fixed yards per MPH across clubs and distances.
+
+The view uses the along-shot and cross-shot wind components separately. The signed displacements in yards appear in Pull details. The starting ring width comes from the club category, effective accuracy and aiming yards. Dynamic sizing counts wind rings along the lateral leg and then the longitudinal leg. The existing elevation term is included once in the longitudinal pull.
 
 ## During play
 

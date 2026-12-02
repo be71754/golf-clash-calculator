@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,referenceWindPerRing,spinCorrections,estimateRollout} from './engine.mjs';
+import {calculate,categories,normalize,carryDriftDefaults,referenceWindPerRing,spinCorrections,estimateRollout} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -27,6 +27,8 @@ function valid(s){
  try{
   const p=s.settings;
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
+  (p.carryDriftMode===undefined||typeof p.carryDriftMode==='boolean')&&
+  (p.carryDriftRates===undefined||(Array.isArray(p.carryDriftRates)&&p.carryDriftRates.length===3&&p.carryDriftRates.every(rate=>bounded(rate,0))))&&
   (p.fullBaseline===undefined||typeof p.fullBaseline==='boolean')&&typeof p.dynamic==='boolean'&&bounded(p.sensitivity,0,1)&&integer(p.precision,0,4)&&p.balls.length===6&&p.balls.every(v=>bounded(v,0))&&
   keys.every(k=>{const [ref,i,c,ratio=referenceWindPerRing(k)]=p.model[k];return bounded(ratio,Number.MIN_VALUE)&& bounded(ref,Number.MIN_VALUE)&&bounded(c,0)&&Number.isFinite(i)&&i>100*c})&&
   (p.challengeMode===undefined||typeof p.challengeMode==='boolean')&&
@@ -77,7 +79,8 @@ function pullCell(cell,r,distance){
 }
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
- return calculate({fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ const carryDrift=s.settings.carryDriftMode?(s.settings.carryDriftRates??carryDriftDefaults):undefined;
+ return calculate({carryDrift,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -166,7 +169,7 @@ function render(){
  renderSpin(c.selected,spinForRow(s.key,c.selected,r));
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
- $('baselineMode').value=challenge?'challenge':compact?'full':'standard';
+ $('baselineMode').value=challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
  $('accuracy').max=Math.max(challenge?100:120,Math.ceil(c.accuracy),Math.ceil(effectiveStat(equipment(),s.key,slot(),'accuracy',false)));
  $('accuracy').value=c.accuracy;
  $('accuracyValue').textContent=fmt(c.accuracy);
@@ -187,7 +190,7 @@ function render(){
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
  [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*22.5===normalize(s.angle)));
  $('metrics').replaceChildren();
- for(const [label,v,unit] of [['Baseline',r.baseline,''],['Elevation pull · forward (+)',-r.elevationRings || 0,''],['Wind only · forward (+)',r.longWindPull,''],['1. Lat · right (+)',r.latPull,''],['2. Long · forward (+)',r.longPull,''],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
+ for(const [label,v,unit] of [...(s.settings.carryDriftMode?[['Drift right (+)',r.driftYards,' yd'],['Carry gain (+)',r.carryYards,' yd']]:[]),['Baseline',r.baseline,''],['Elevation pull · forward (+)',-r.elevationRings || 0,''],['Wind only · forward (+)',r.longWindPull,''],['1. Lat · right (+)',r.latPull,''],['2. Long · forward (+)',r.longPull,''],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=fmt(v)+(v==null?'':unit);$('metrics').append(dt,dd)}
 }
 for(const id of ['wind','angle','elevation','ball','distance','yards']){
@@ -246,6 +249,12 @@ $('perks').onclick=()=>{
 function settings(p=structuredClone(s.settings)){
  open('Advanced settings');
  const dyn=field('Dynamic ring sizes','checkbox','');dyn.checked=p.dynamic;
+ const carryRates=['Headwind carry loss · % per mph','Tailwind carry gain · % per mph','Crosswind drift · yd per 5 mph'].map((label,i)=>{
+  const input=field(label,'number',(p.carryDriftRates??carryDriftDefaults)[i]);
+  input.min=0;
+  input.required=true;
+  return input;
+ });
  const sensitivity=field('Lateral elevation sensitivity for spin · 0–1','number',p.sensitivity);
  const precision=field('Display decimal places','',p.precision,[0,1,2,3,4]);
  const category=field('Category calibration','',keys.indexOf(s.key),keys.map(k=>categories[k][0]));
@@ -256,11 +265,12 @@ function settings(p=structuredClone(s.settings)){
  btn(fields,'Restore default settings',()=>settings(defaults()));
  btn(fields,'Export backup',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fairway-bags.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
  const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=applyCalibration(data);update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
- apply=state=>{readModel();p.dynamic=dyn.checked;p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
+ apply=state=>{readModel();p.dynamic=dyn.checked;p.carryDriftRates=carryRates.map(input=>input.valueAsNumber);p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
 }
 $('baselineMode').onchange=()=>{
  const mode=$('baselineMode').value;
- s.settings.fullBaseline=mode!=='standard';
+ s.settings.fullBaseline=mode==='full'||mode==='challenge';
+ s.settings.carryDriftMode=mode==='carryDrift';
  s.settings.challengeMode=mode==='challenge';
  update();
 };

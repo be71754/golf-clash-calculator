@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.3
+
+Add a Carry & Drift view with adjustable wind rates, yard-to-ring conversion and the standard distance chart.
+
 ## V1.4.2
 
 Display lateral rings first and longitudinal rings second in every view. Count dynamic wind rings along the two legs in sequence and include elevation once in the longitudinal leg.

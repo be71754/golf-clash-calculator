@@ -124,6 +124,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
    assert page.locator('#rows small').count()>0
   change('elevation',0)
   assert page.locator('#elevationMove').inner_text()=='2. Long · 0'
+ page.locator('#baselineMode').select_option('carryDrift')
+ assert page.locator('#rows tr').first.locator('td').count()==10
+ change('wind',10);change('angle',90);change('yards',150)
+ assert '2.67 yd' in page.locator('#metrics').inner_text()
+ assert page.locator('#total').inner_text().endswith('left')
+ page.locator('#settings').click()
+ page.get_by_label('Crosswind drift · yd per 5 mph').fill('2')
+ page.locator('#save').click()
+ assert '4 yd' in page.locator('#metrics').inner_text()
+ page.reload();page.wait_for_selector('#rows tr')
+ assert page.locator('#baselineMode').input_value()=='carryDrift'
+ assert '4 yd' in page.locator('#metrics').inner_text()
  assert not errors,errors
  print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()
