@@ -14,3 +14,5 @@
 .legend span,.legend output{color:#40506a}
 
 [hidden]{display:none!important}#accuracyControl input{width:100%}
+
+#dial button.intermediate{width:17px;height:17px;font-size:10px}

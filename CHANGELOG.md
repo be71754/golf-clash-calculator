@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.5
+
+Add four wind directions per quadrant for 32 quick picks at 11.25° intervals.
+
 ## V1.4.4
 
 Set the default crosswind drift to 1.33 yards per MPH and convert saved custom rates to the new units.

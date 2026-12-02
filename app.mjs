@@ -91,10 +91,14 @@ options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
 for(const e of [-20,-10,-5,0,5,10,20])btn($('quick'),(e>0?'+':'')+e+'%',()=>{s.elevation=e;update()});
 const cardinalWinds={0:'Tailwind',90:'Crosswind →',180:'Headwind',270:'Crosswind ←'};
-for(let i=0;i<16;i++){
- const a=i*22.5,rad=a*Math.PI/180,b=btn($('dial'),'↑',()=>{s.angle=a;update()});
+const windStep=11.25;
+for(let i=0;i<360/windStep;i++){
+ const a=i*windStep,rad=a*Math.PI/180,b=btn($('dial'),'↑',()=>{s.angle=a;update()});
  b.setAttribute('aria-label','Wind toward '+a+' degrees');b.title=(cardinalWinds[a] ? cardinalWinds[a]+' · ' : '')+a+'°';
- Object.assign(b.style,{left:(50+42*Math.sin(rad))+'%',top:(50-42*Math.cos(rad))+'%',transform:'translate(-50%,-50%) rotate('+a+'deg)'});
+ const intermediate=i%2!==0;
+ b.classList.toggle('intermediate',intermediate);
+ const radius=intermediate?30:42;
+ Object.assign(b.style,{left:(50+radius*Math.sin(rad))+'%',top:(50-radius*Math.cos(rad))+'%',transform:'translate(-50%,-50%) rotate('+a+'deg)'});
 }
 for(const k of keys){
  const tr=$('rows').insertRow();tr.tabIndex=0;tr.setAttribute('aria-label','Select '+categories[k][0]);
@@ -193,7 +197,7 @@ function render(){
  $('pullSummary').textContent=r.error??('1. '+axis(r.latPull,'left','right')+' · 2. '+axis(r.longPull,'toward tee','toward hole'));
  $('elevationMove').textContent=r.error?'':'2. Long · '+axis(r.longPull,'toward tee','toward hole');
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
- [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*22.5===normalize(s.angle)));
+ [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*windStep===normalize(s.angle)));
  $('metrics').replaceChildren();
  for(const [label,v,unit] of [...(s.settings.carryDriftMode?[['Drift right (+)',r.driftYards,' yd'],['Carry gain (+)',r.carryYards,' yd']]:[]),['Baseline',r.baseline,''],['Elevation pull · forward (+)',-r.elevationRings || 0,''],['Wind only · forward (+)',r.longWindPull,''],['1. Lat · right (+)',r.latPull,''],['2. Long · forward (+)',r.longPull,''],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=fmt(v)+(v==null?'':unit);$('metrics').append(dt,dd)}

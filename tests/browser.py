@@ -18,13 +18,14 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  change('wind',19)
  after=page.locator('#rows td:nth-child(6)').all_text_contents()
  assert all(a!=b for a,b in zip(before,after))
+ assert page.locator('#dial button').count()==32
  for i,b in enumerate(page.locator('#dial button').all()):
-  b.click();assert float(page.locator('#angle').input_value())==22.5*i
+  b.click();assert float(page.locator('#angle').input_value())==11.25*i
  for b in page.locator('#quick button').all():
   b.click();assert int(page.locator('#elevation').input_value())==int(b.inner_text().strip('%'))
  for angle,direction,spin in [(0,'Tailwind','0 bars'),(90,'Crosswind →','Left'),
                               (180,'Headwind','0 bars'),(270,'Crosswind ←','Right')]:
-  page.locator('#dial button').nth(int(angle/22.5)).click()
+  page.locator('#dial button').nth(int(angle/11.25)).click()
   assert page.locator('#windDirection').inner_text()==direction
   assert page.locator('#landingSpin').inner_text().startswith(spin)
  for angle,top_back,side in [(0,'B','0'),(90,'0','L'),(45,'B','L'),(180,'T','0'),(270,'0','R')]:
