@@ -40,8 +40,11 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   const ringWidth=k*distance;
   const headTailWeight=1-Math.abs(heading-180)/90;
   const linearCrossWeight=(1-Math.abs(headTailWeight))*(heading>180?-1:1);
-  const crossMph=wind*(linearWind?linearCrossWeight:crosswind);
-  const alongMph=wind*(linearWind?-headTailWeight:alongWind);
+  // At 10 MPH the adjustment is zero. At 18.1 MPH it is +18.1%.
+  const windFactor=1+(wind-10)*(.181/8.1);
+  const adjustedWind=wind*windFactor;
+  const crossMph=adjustedWind*(linearWind?linearCrossWeight:crosswind);
+  const alongMph=adjustedWind*(linearWind?-headTailWeight:alongWind);
   const scaledDistance=distance*(distance/reference);
   const driftYards=scaledDistance*crossMph*driftRate/100;
   const carryYards=scaledDistance*alongMph*(alongMph<0?headRate:tailRate)/100;

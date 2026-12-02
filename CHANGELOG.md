@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.12
+
+Apply the wind-speed adjustment around 10 MPH to all Carry & Drift wind components.
+
 ## V1.4.11
 
 Apply elevation to lateral drift in Carry & Drift with adjustable sensitivity.

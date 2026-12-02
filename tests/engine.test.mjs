@@ -230,3 +230,16 @@ test('Carry & Drift elevation scales the lateral pull independently',()=>{
  near(run({...shot,elevation:.1,angle:180}).latPull,0);
  near(run({...shot,elevation:.1,carryDrift:undefined}).latPull,-10);
 });
+
+test('Carry & Drift scales both wind components around 10 MPH',()=>{
+ const shot={distance:45,reference:45,intercept:.137,coefficient:.001033,
+  carryDrift:carryDriftDefaults,ringCalibration:true,linearWind:true,headMultiplier:1.2,tailMultiplier:.8};
+ for(const [wind,factor] of [[0,0],[5,.8882716049382716],[10,1],[18.1,1.181]]){
+  const rings=wind*factor;
+  near(run({...shot,wind,angle:90}).latPull,-rings);
+  near(run({...shot,wind,angle:90,distance:22.5}).latPull,-rings/2);
+  near(run({...shot,wind,angle:135}).latPull,-rings/2);
+  near(run({...shot,wind,angle:135}).longPull,rings/2*1.2);
+  near(run({...shot,wind,angle:0}).longPull,-rings*.8);
+ }
+});
