@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.8
+
+Add a linear wind split to Carry & Drift with a sine and cosine option in Advanced settings.
+
 ## V1.4.7
 
 Scale crosswind, headwind and tailwind ring pulls by aim relative to category reference distance in Carry & Drift.

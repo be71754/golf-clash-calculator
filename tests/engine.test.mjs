@@ -184,3 +184,14 @@ test('Carry and drift convert signed yard offsets into club rings',()=>{
  near(zero.driftYards,0);near(zero.latPull,0);
  near(run({...shot,angle:90,carryDrift:[1,.5,0]}).latPull,0);
 });
+
+test('Linear wind allocates shares by angle and keeps the correct signs',()=>{
+ const shot={distance:150,reference:150,carryDrift:carryDriftDefaults,linearWind:true};
+ for(const [angle,drift,carry] of [[0,0,7.5],[22.5,3.3,5.625],[45,6.6,3.75],[90,13.2,0],
+  [135,6.6,-7.5],[180,0,-15],[225,-6.6,-7.5],[270,-13.2,0],[315,-6.6,3.75]]){
+  const result=run({...shot,angle});
+  near(result.driftYards,drift);
+  near(result.carryYards,carry);
+ }
+ near(run({...shot,angle:45,linearWind:false}).driftYards,13.2*Math.SQRT1_2);
+});

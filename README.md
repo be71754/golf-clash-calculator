@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.7
+# Fairway Wind · V1.4.8
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -12,7 +12,7 @@ Select Experimental · Checkpoint Challenge under Baseline model. Tap a category
 
 ## Carry & Drift
 
-Choose **Experimental · Carry & Drift** under Baseline model. The standard distance columns show lateral rings first and longitudinal rings second. The defaults are 1% carry loss per MPH of headwind, 0.5% gain per MPH of tailwind, and 0.88% sideways drift per MPH of crosswind. Edit these rates under Advanced settings. These are experimental estimates. All three percentages apply to the aiming distance for that chart cell, multiplied by aiming distance divided by the club category’s reference distance. With dynamic sizing off, a shot at half the reference distance needs half the wind rings.
+Choose **Experimental · Carry & Drift** under Baseline model. The standard distance columns show lateral rings first and longitudinal rings second. The defaults are 1% carry loss per MPH of headwind, 0.5% gain per MPH of tailwind, and 0.88% sideways drift per MPH of crosswind. Edit these rates under Advanced settings. Carry & Drift defaults to a linear wind split, allocating 50% sideways and 50% along the shot line at 45°. Uncheck Linear wind split in Carry & Drift to use sine and cosine. These are experimental estimates. All three percentages apply to the aiming distance for that chart cell, multiplied by aiming distance divided by the club category’s reference distance. With dynamic sizing off, a shot at half the reference distance needs half the wind rings.
 
 The view uses the along-shot and cross-shot wind components separately. The signed displacements in yards appear in Pull details. The starting ring width comes from the club category, effective accuracy and aiming yards. Dynamic sizing counts wind rings along the lateral leg and then the longitudinal leg. The existing elevation term is included once in the longitudinal pull.
 
