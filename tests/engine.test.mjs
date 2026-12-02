@@ -157,16 +157,19 @@ test('Lateral then longitudinal pulls combine elevation only on the second leg',
 });
 
 test('Carry and drift convert signed yard offsets into club rings',()=>{
- const shot={distance:150,carryDrift:carryDriftDefaults};
+ const shot={distance:150,reference:150,carryDrift:carryDriftDefaults};
  const tail=run(shot),head=run({...shot,angle:180}),cross=run({...shot,angle:90});
  near(tail.carryYards,7.5);
  near(head.carryYards,-15);
  near(cross.driftYards,13.2);
  for(const distance of [10,45,300]){
-  near(run({...shot,distance,angle:90}).driftYards,13.2*distance/150);
-  near(run({...shot,distance,angle:90}).latPull,cross.latPull);
-  near(run({...shot,distance,angle:180}).carryYards,-.10*distance);
-  near(run({...shot,distance}).carryYards,.05*distance);
+  const ratio=distance/shot.reference;
+  near(run({...shot,distance,angle:90}).driftYards,13.2*ratio**2);
+  near(run({...shot,distance,angle:90}).latPull,cross.latPull*ratio);
+  near(run({...shot,distance,angle:180}).longPull,head.longPull*ratio);
+  near(run({...shot,distance}).longPull,tail.longPull*ratio);
+  near(run({...shot,distance,angle:180}).carryYards,-15*ratio**2);
+  near(run({...shot,distance}).carryYards,7.5*ratio**2);
  }
  near(cross.carryYards,0);
  near(tail.longPull,-7.5/tail.start);

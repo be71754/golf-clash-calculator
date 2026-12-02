@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.7
+
+Scale crosswind, headwind and tailwind ring pulls by aim relative to category reference distance in Carry & Drift.
+
 ## V1.4.6
 
 Scale crosswind drift with aiming distance, defaulting to 0.88% per MPH.

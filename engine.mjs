@@ -30,8 +30,9 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   const [headRate,tailRate,driftRate]=carryDrift;
   const ringWidth=k*distance;
   const crossMph=wind*crosswind, alongMph=wind*alongWind;
-  const driftYards=distance*crossMph*driftRate/100;
-  const carryYards=distance*alongMph*(alongMph<0?headRate:tailRate)/100;
+  const scaledDistance=distance*(distance/reference);
+  const driftYards=scaledDistance*crossMph*driftRate/100;
+  const carryYards=scaledDistance*alongMph*(alongMph<0?headRate:tailRate)/100;
   lateral=driftYards/ringWidth;
   longitudinalWind=carryYards/ringWidth;
  }
