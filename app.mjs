@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,carryDriftDefaults,referenceWindPerRing,spinCorrections,estimateRollout} from './engine.mjs';
+import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -27,6 +27,7 @@ function valid(s){
  try{
   const p=s.settings;
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
+  bounded(p.headMultiplier??defaultLongWindMultiplier,0)&&bounded(p.tailMultiplier??defaultLongWindMultiplier,0)&&
   (p.ringCalibration===undefined||typeof p.ringCalibration==='boolean')&&
   (p.linearWind===undefined||typeof p.linearWind==='boolean')&&
   (p.carryDriftMode===undefined||typeof p.carryDriftMode==='boolean')&&
@@ -89,7 +90,7 @@ function pullCell(cell,r,distance){
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
  const carryDrift=s.settings.carryDriftMode?(s.settings.carryDriftRates??carryDriftDefaults):undefined;
- return calculate({carryDrift,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ return calculate({carryDrift,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -266,6 +267,12 @@ function settings(p=structuredClone(s.settings)){
  linearWind.checked=p.linearWind!==false;
  const ringCalibration=field('Use club ring-width calibration in Carry & Drift','checkbox','');
  ringCalibration.checked=p.ringCalibration!==false;
+ const headMultiplier=field('Club-calibrated headwind multiplier · ×','number',p.headMultiplier??defaultLongWindMultiplier);
+ const tailMultiplier=field('Club-calibrated tailwind multiplier · ×','number',p.tailMultiplier??defaultLongWindMultiplier);
+ for(const input of [headMultiplier,tailMultiplier]){
+  input.min=0;
+  input.required=true;
+ }
  const carryRates=['Headwind carry loss · % per mph','Tailwind carry gain · % per mph','Crosswind drift · % per mph'].map((label,i)=>{
   const input=field(label,'number',(p.carryDriftRates??carryDriftDefaults)[i]);
   input.min=0;
@@ -282,7 +289,10 @@ function settings(p=structuredClone(s.settings)){
  btn(fields,'Restore default settings',()=>settings(defaults()));
  btn(fields,'Export backup',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fairway-bags.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
  const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=applyCalibration(data);update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
- apply=state=>{readModel();p.dynamic=dyn.checked;p.linearWind=linearWind.checked;p.ringCalibration=ringCalibration.checked;p.driftPercent=true;p.carryDriftRates=carryRates.map(input=>input.valueAsNumber);p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
+ apply=state=>{
+  p.headMultiplier=headMultiplier.valueAsNumber;
+  p.tailMultiplier=tailMultiplier.valueAsNumber;
+  readModel();p.dynamic=dyn.checked;p.linearWind=linearWind.checked;p.ringCalibration=ringCalibration.checked;p.driftPercent=true;p.carryDriftRates=carryRates.map(input=>input.valueAsNumber);p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
 }
 $('baselineMode').onchange=()=>{
  const mode=$('baselineMode').value;

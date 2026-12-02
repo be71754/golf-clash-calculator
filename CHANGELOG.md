@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.10
+
+Expose separate headwind and tailwind multipliers for club ring-width calibration. Both default to 2×.
+
 ## V1.4.9
 
 Calibrate Carry & Drift from each category’s reference ring width, with 1:1 sideways and 2:1 longitudinal at 100 accuracy and reference distance.

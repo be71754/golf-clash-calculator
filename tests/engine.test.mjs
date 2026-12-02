@@ -209,3 +209,12 @@ test('Ring-width calibration uses each category reference and effective accuracy
   near(run({...shot,angle:90,distance:reference/2,accuracy:0}).latPull,-5*(intercept-100*coefficient)/intercept);
  }
 });
+
+test('Club calibration multipliers independently scale headwind and tailwind',()=>{
+ const shot={carryDrift:carryDriftDefaults,ringCalibration:true,headMultiplier:1.5,tailMultiplier:.75};
+ near(run({...shot,angle:180}).longPull,15);
+ near(run(shot).longPull,-7.5);
+ near(run({...shot,tailMultiplier:0}).longPull,0);
+ near(run({...shot,angle:90}).latPull,-10);
+ near(run({...shot,angle:180,ringCalibration:false}).carryYards,-24);
+});

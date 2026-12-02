@@ -8,15 +8,18 @@ export function referenceWindPerRing(category) {
  if(category==='longirons')return 0.7;
  return category==='roughirons'||category==='sandwedges' ? 2 : 1;
 }
+export const defaultLongWindMultiplier=2;
 export const carryDriftDefaults=Object.freeze([1,0.5,0.88]);
 export const normalize = a => ((a % 360) + 360) % 360;
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, linearWind=false, ringCalibration=false, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, linearWind=false, ringCalibration=false, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
  mphPerRing<=0 || accuracy<0 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||
  intercept<=100*coefficient || sensitivity<0 || sensitivity>1 || elevation<-.5 || elevation>1) return fail('Check inputs');
  if(carryDrift && !carryDrift.every(rate=>Number.isFinite(rate)&&rate>=0))return fail('Check carry and drift rates');
+ if(carryDrift && ringCalibration && ![headMultiplier,tailMultiplier].every(rate=>Number.isFinite(rate)&&rate>=0))
+  return fail('Check headwind and tailwind multipliers');
  const k=(intercept-coefficient*accuracy)/10;
  if(k<=0)return fail('Accuracy exceeds ring model');
  const divisor=10*k/(intercept-100*coefficient), multiplier=fullBaseline && distance>0 ? 1 : distance/reference;
@@ -30,7 +33,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   // Reference ring width divided by reference yards, expressed as a percent.
   const referenceRingPercent=10*(intercept-100*coefficient);
   const [headRate,tailRate,driftRate]=ringCalibration
-   ? [2*referenceRingPercent,2*referenceRingPercent,referenceRingPercent]
+   ? [headMultiplier*referenceRingPercent,tailMultiplier*referenceRingPercent,referenceRingPercent]
    : carryDrift;
   const ringWidth=k*distance;
   const headTailWeight=1-Math.abs(heading-180)/90;
