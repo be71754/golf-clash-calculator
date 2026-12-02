@@ -136,3 +136,22 @@ test('Experimental full baseline retains accuracy, elevation and longitudinal re
  near(run({...shot,distance:0}).final,0);
  near(run({...shot,angle:90}).start,k*180);
 });
+
+test('Lateral then longitudinal pulls combine elevation only on the second leg',()=>{
+ for(const fullBaseline of [true,false]){
+  const shot={angle:45,elevation:.1,dynamic:true,fullBaseline};
+  const r=run(shot), rings=10*Math.SQRT1_2, k=r.start/input.distance;
+  let lat=0,long=0;
+  for(let i=0;i<2000;i++){
+   const t=(i+.5)/2000, side=fullBaseline?0:k*rings;
+   lat-=rings/2000/Math.hypot(side*t,1);
+   long-=rings/2000/Math.hypot(side,1-k*rings*t);
+  }
+  near(r.latPull,lat);near(r.longPull,long-1);
+ }
+ for(const elevation of [.4,.5,.6]){
+  const r=run({angle:120,elevation,dynamic:false});
+  near(r.longPull,5-10*elevation);
+  near(r.latPull,-10*Math.sin(2*Math.PI/3));
+ }
+});

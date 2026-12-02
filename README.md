@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.1
+# Fairway Wind · V1.4.2
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -12,7 +12,7 @@ Select Experimental · Checkpoint Challenge under Baseline model. Tap a category
 
 ## During play
 
-Choose one of five bags and tap a club row. Edit club selects the club and level and accepts optional stat overrides. Blank overrides use the dataset. Enter the displayed wind in mph. Wind angle is the direction it blows toward, clockwise from the shot line. Green shows wind, copper shows the wind pull, and dashed slate shows the separate elevation pull along the shot line. At 0° wind the pull arrow points back toward the tee.
+Choose one of five bags and tap a club row. Edit club selects the club and level and accepts optional stat overrides. Blank overrides use the dataset. Enter the displayed wind in mph. Wind angle is the direction it blows toward, clockwise from the shot line. Green shows wind, copper shows the first lateral pull, and dashed slate shows the second longitudinal pull including elevation. At 0° wind the pull arrow points back toward the tee.
 
 Min through Full interpolate between the bag slot's minimum and individual club power, both scaled for the ball. Max uses the ball-scaled category reference maximum. Selected uses the slider across each club's own range. Manual yards override the selected club only and represent actual yards, already including any ball benefit. Moving the distance slider clears manual yardages in the active bag. Power-ball selection never scales a manually entered distance twice. Full and Max can coincide. All rows display final rings.
 
@@ -34,7 +34,7 @@ The engine uses JavaScript double precision. Only presentation rounds values. Wi
     Second pull = −R E (positive toward the hole)
     Q = hypot(L,G)
 
-θ is converted to radians, E is fractional elevation. Apply the displayed elevation rings after the wind pull. Only the wind step uses ring-size integration. Starting width is kD. Define a=kL, b=kG and h=hypot(a,b). Relative width at t is hypot(at,1−bt). Ending width equals starting width times relative width at 1. With integration enabled, the integral of Q divided by relative width over [0,1] equals Q/h times log((1+end+h)/(1+end−h)), where end is relative width at 1. The implementation rationalizes the denominator and uses log1p for numerical stability. For h ≤ 1e−10 the limiting value Q is used. A closest approach below 1e−7 of the original distance suppresses the integrated result and displays a tee warning. Zero wind/distance produces zero rings and an undefined bearing shown as a dash.
+θ is converted to radians, E is fractional elevation. Apply the lateral pull first. The second pull combines longitudinal wind rings and signed elevation rings. Both legs follow the original shot axes. Dynamic sizing counts wind rings along each leg in order. Only the wind step uses ring-size integration. Starting width is kD. Define a=kL, b=kG and h=hypot(a,b). Relative width at t is hypot(at,1−bt). Ending width equals starting width times relative width at 1. With integration enabled, the integral of Q divided by relative width over [0,1] equals Q/h times log((1+end+h)/(1+end−h)), where end is relative width at 1. The implementation rationalizes the denominator and uses log1p for numerical stability. For h ≤ 1e−10 the limiting value Q is used. A closest approach below 1e−7 of the original distance suppresses the integrated result and displays a tee warning. Zero wind/distance produces zero rings and an undefined bearing shown as a dash.
 
 With integration disabled the final magnitude is Q. Additional rings equal final minus Q, isolating ring resizing from elevation. The physical target movement opposes (L,G). Signed displayed components are minus (L,G) multiplied by final/Q. Positive components mean right and forward. Pull bearing adds 180° to atan2(L,G) and wraps clockwise into [0°,360°). Angle change is signed relative to the uncorrected opposite bearing. Downhill adds forward displacement and uphill subtracts it, even in a pure crosswind. The separate elevation term affects the pull only. Spin retains its existing wind-component calculation.
 

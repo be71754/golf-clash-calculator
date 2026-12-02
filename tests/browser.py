@@ -41,19 +41,19 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert page.get_by_label('Accuracy',exact=True).get_attribute('placeholder')=='0'
  page.get_by_label('Accuracy',exact=True).fill('100');page.locator('#save').click()
  page.locator('#settings').click();page.get_by_label('Dynamic ring sizes').uncheck();page.locator('#save').click()
- change('wind',10);change('yards',240);change('elevation',0);assert page.locator('#total').inner_text()=='10'
+ change('wind',10);change('yards',240);change('elevation',0);change('angle',90);assert page.locator('#total').inner_text()=='10 left'
  page.locator('#settings').click()
  with page.expect_download() as dl:page.get_by_text('Export backup',exact=True).click()
  backup=dl.value.path();page.get_by_label('Import backup',exact=False).set_input_files(backup)
  page.wait_for_function('navigator.serviceWorker.controller !== null');ctx.close()
  ctx=launch();page=ctx.pages[0];page.goto(url);page.wait_for_selector('#rows tr')
  assert page.locator('#bags .active').inner_text()=='Bag 2' and 'Extra Mile' in page.locator('#selected').inner_text()
- ctx.set_offline(True);page.reload();page.wait_for_selector('#rows tr');change('wind',5);assert page.locator('#total').inner_text()=='5'
+ ctx.set_offline(True);page.reload();page.wait_for_selector('#rows tr');change('wind',5);assert page.locator('#total').inner_text()=='5 left'
  for row in page.locator('#rows tr').all():row.click()
  # Check three independent perk slots and final-value overrides while offline.
  page.locator('#rows tr').first.click()
  page.locator('#edit').click();page.get_by_label('Accuracy',exact=True).fill('110');page.locator('#save').click()
- assert float(page.locator('#total').inner_text())>5
+ assert float(page.locator('#total').inner_text().split()[0])>5
  page.locator('#perks').click()
  for i in range(3):
   page.get_by_label('Perk slot').select_option(str(i))
@@ -116,14 +116,14 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  for mode in ['standard','full','challenge']:
   page.locator('#baselineMode').select_option(mode)
   change('wind',10);change('angle',90);change('elevation',0)
-  flat=page.locator('#pullSummary').inner_text()
+  flat=page.locator('#total').inner_text()
   for grade,direction in [(5,'tee'),(-5,'hole')]:
    change('elevation',grade)
-   assert page.locator('#pullSummary').inner_text()==flat
+   assert page.locator('#total').inner_text()==flat
    assert page.locator('#elevationMove').inner_text().endswith(direction)
    assert page.locator('#rows small').count()>0
   change('elevation',0)
-  assert page.locator('#elevationMove').inner_text()==''
+  assert page.locator('#elevationMove').inner_text()=='2. Long · 0'
  assert not errors,errors
  print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()

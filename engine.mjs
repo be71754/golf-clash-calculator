@@ -40,7 +40,21 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
    final=q*Math.log1p(2*length/gap)/length;
  }
  const pull=q ? normalize(Math.atan2(-lateral,-longitudinal)*180/Math.PI) : null;
- const result={windLateralYards:a*distance*(1+elevation*sensitivity),windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
+ // Count rings along the actual sideways leg, then along the shot line.
+ const sideScale=dynamic && radialLateral ? Math.asinh(radialLateral)/radialLateral : 1;
+ let longScale=1;
+ if(dynamic){
+  const afterSide=Math.hypot(1,radialLateral);
+  if(Math.hypot(radialLateral,Math.max(0,1-b))<1e-7)return fail('Pull reaches tee');
+  if(Math.abs(b)<1e-10)longScale=1/afterSide;
+  else if(!radialLateral)longScale=-Math.log1p(-b)/b;
+  else if(b>0.9)longScale=(Math.asinh(1/Math.abs(radialLateral))-Math.asinh((1-b)/Math.abs(radialLateral)))/b;
+  else longScale=Math.log1p(2*b/(afterSide+end-b))/b;
+ }
+ const latPull=-lateral*sideScale;
+ const longWindPull=-longitudinalWind*longScale;
+ const longPull=longWindPull-elevationRings;
+ const result={latPull,longWindPull,longPull,windLateralYards:a*distance*(1+elevation*sensitivity),windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }

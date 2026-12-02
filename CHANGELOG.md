@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.2
+
+Display lateral rings first and longitudinal rings second in every view. Count dynamic wind rings along the two legs in sequence and include elevation once in the longitudinal leg.
+
 ## V1.4.1
 
 Show elevation as a separate pull along the shot line in all models. Wind pull magnitude and bearing are independent of elevation.

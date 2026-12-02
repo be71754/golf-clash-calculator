@@ -62,20 +62,18 @@ function clubInfo(key){
  selected:x.yards??(min+(full-min)*s.pct/100)};
 }
 const fmt=v=>v==null?'—':Number(v.toFixed(s.settings.precision)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:4});
-function elevationMove(r){
- if(!r.elevationRings)return '';
- return fmt(Math.abs(r.elevationRings))+' rings toward the '+(r.elevationRings>0?'tee':'hole');
+function axis(value,negative,positive){
+ if(value==null)return '—';
+ const amount=fmt(Math.abs(value));
+ return amount==='0'?'0':amount+' '+(value<0?negative:positive);
 }
 function pullCell(cell,r,distance){
- cell.textContent=fmt(r.final);
- cell.title=r.error??(fmt(distance)+' yd · wind pull');
- if(r.elevationRings){
-  const step=document.createElement('small');
-  step.style.display='block';
-  step.textContent=(r.elevationRings>0?'↓':'↑')+fmt(Math.abs(r.elevationRings));
-  cell.append(step);
-  cell.title+=' · then '+elevationMove(r);
- }
+ cell.textContent=axis(r.latPull,'←','→');
+ const step=document.createElement('small');
+ step.style.display='block';
+ step.textContent=axis(r.longPull,'↓','↑');
+ cell.append(step);
+ cell.title=r.error??(fmt(distance)+' yd · first '+axis(r.latPull,'left','right')+' · then '+axis(r.longPull,'toward tee','toward hole'));
 }
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
@@ -175,20 +173,21 @@ function render(){
  $('resetAccuracy').disabled=slot().overrides.accuracy===undefined;
  $('distance').value=actualPct;$('pct').textContent=fmt(actualPct)+'%';if(document.activeElement!==$('yards'))$('yards').value=Number(c.selected.toFixed(4));
  $('perks').textContent='Perks '+(s.bags[s.bag].perks??[]).filter(p=>p.name||Object.keys(p.effects).length).length+'/3';
- $('ev').textContent=s.elevation+'%';$('selected').textContent=c.name+' · L'+slot().level;$('total').textContent=r.error??fmt(r.final);
+ $('ev').textContent=s.elevation+'%';$('selected').textContent=c.name+' · L'+slot().level;$('total').textContent=r.error??axis(r.latPull,'left','right');
  const heading=normalize(s.angle);
  $('windDirection').textContent=cardinalWinds[heading]??
   ((heading<90||heading>270 ? 'Quartering tailwind' : 'Quartering headwind')+(heading<180?' · wind right':' · wind left'));
- $('opposing').hidden=!r.elevationRings;
- $('opposing').style.transform='rotate('+(r.elevationRings>0?180:0)+'deg)';
- $('pullSummary').textContent=r.pull==null ? (r.error??'No pull') :
-  fmt(r.final)+' rings at '+fmt(r.pull)+'°';
- $('elevationMove').textContent=r.elevationRings?'Then '+elevationMove(r):'';
- $('wa').style.transform='rotate('+s.angle+'deg)';$('pa').hidden=r.pull==null;$('pa').style.transform='rotate('+r.pull+'deg)';
+ $('opposing').hidden=!r.longPull;
+ $('opposing').style.transform='rotate('+(r.longPull<0?180:0)+'deg)';
+ $('pa').hidden=!r.latPull;
+ $('pa').style.transform='rotate('+(r.latPull<0?270:90)+'deg)';
+ $('wa').style.transform='rotate('+s.angle+'deg)';
+ $('pullSummary').textContent=r.error??('1. '+axis(r.latPull,'left','right')+' · 2. '+axis(r.longPull,'toward tee','toward hole'));
+ $('elevationMove').textContent=r.error?'':'2. Long · '+axis(r.longPull,'toward tee','toward hole');
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
  [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*22.5===normalize(s.angle)));
  $('metrics').replaceChildren();
- for(const [label,v,unit] of [['Baseline',r.baseline,''],['Elevation pull · forward (+)',-r.elevationRings || 0,''],['Size correction',r.extra,''],['Pull right (+)',r.lateral,''],['Pull forward (+)',r.longitudinal,''],['Pull bearing',r.pull,'°'],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
+ for(const [label,v,unit] of [['Baseline',r.baseline,''],['Elevation pull · forward (+)',-r.elevationRings || 0,''],['Wind only · forward (+)',r.longWindPull,''],['1. Lat · right (+)',r.latPull,''],['2. Long · forward (+)',r.longPull,''],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=fmt(v)+(v==null?'':unit);$('metrics').append(dt,dd)}
 }
 for(const id of ['wind','angle','elevation','ball','distance','yards']){
