@@ -11,6 +11,19 @@ export function referenceWindPerRing(category) {
 export const defaultLongWindMultiplier=2;
 export const carryDriftDefaults=Object.freeze([1,0.5,0.88]);
 export const normalize = a => ((a % 360) + 360) % 360;
+// Integrate inverse ring width along a straight pull in normalized shot coordinates.
+function straightPullScale(side,back){
+ const length=Math.hypot(side,back);
+ if(length<=1e-10)return 1;
+ const t=Math.max(0,Math.min(1,(back/length)/length));
+ if(Math.hypot(side*t,1-back*t)<1e-7)return null;
+ const end=Math.hypot(side,1-back);
+ // Rationalize the gap to avoid cancellation close to the starting line.
+ const numerator=back>1 ? side*(side/(end+(back-1))) : end+(1-back);
+ const gap=2*numerator/(1+end+length);
+ return Math.log1p(2*length/gap)/length;
+}
+
 export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
@@ -57,17 +70,10 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const longitudinal=longitudinalWind;
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
  const radialLateral=fullBaseline ? 0 : a;
- const length=Math.hypot(radialLateral,b), end=Math.hypot(radialLateral,1-b);
- const t=length ? Math.max(0,Math.min(1,(b/length)/length)) : 0;
- if (dynamic && Math.hypot(radialLateral*t,1-b*t)<1e-7) return fail('Pull reaches tee');
- // Integral of inverse distance along a straight segment, expressed using endpoint distances.
- // The rationalized gap avoids cancellation when a segment nearly crosses the tee.
- let final=q;
- if(dynamic && length>1e-10){
-   const numerator=b>1 ? radialLateral*(radialLateral/(end+(b-1))) : end+(1-b);
-   const gap=2*numerator/(1+end+length);
-   final=q*Math.log1p(2*length/gap)/length;
- }
+ const end=Math.hypot(radialLateral,1-b);
+ const straightScale=dynamic ? straightPullScale(radialLateral,b) : 1;
+ if(straightScale===null)return fail('Pull reaches tee');
+ const final=q*straightScale;
  const pull=q ? normalize(Math.atan2(-lateral,-longitudinal)*180/Math.PI) : null;
  // Count rings along the actual sideways leg, then along the shot line.
  const sideScale=dynamic && radialLateral ? Math.asinh(radialLateral)/radialLateral : 1;
@@ -83,7 +89,19 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const latPull=-lateral*sideScale;
  const longWindPull=-longitudinalWind*longScale;
  const longPull=longWindPull-elevationRings;
- const result={...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinalWind*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
+ // Convert the signed elevation rings at the wind endpoint back to distance
+ // before counting rings along the shortcut to the same target.
+ let backRings=longitudinalWind+elevationRings;
+ if(dynamic && elevationRings){
+  const u=k*elevationRings;
+  const change=end*Math.sinh(u)-(1-b)*2*Math.sinh(u/2)**2;
+  backRings=longitudinalWind+change/k;
+ }
+ const singleMagnitude=Math.hypot(lateral,backRings);
+ const singleScale=dynamic ? straightPullScale(radialLateral,k*backRings) : 1;
+ const singleRings=singleScale!==null&&Number.isFinite(singleMagnitude*singleScale) ? singleMagnitude*singleScale : null;
+ const singleBearing=singleRings ? normalize(Math.atan2(-lateral,-backRings)*180/Math.PI) : null;
+ const result={singleRings,singleBearing,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinalWind*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }

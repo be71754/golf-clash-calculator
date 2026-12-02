@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.13
+
+Show the equivalent single pull alongside the lateral and longitudinal pulls.
+
 ## V1.4.12
 
 Apply the wind-speed adjustment around 10 MPH to all Carry & Drift wind components.

@@ -80,13 +80,21 @@ function axis(value,negative,positive){
  const amount=fmt(Math.abs(value));
  return amount==='0'?'0':amount+' '+(value<0?negative:positive);
 }
+function singlePullText(r){
+ if(r.singleBearing==null)return r.singleRings===0?'0 rings':'—';
+ return fmt(r.singleRings)+' rings at '+fmt(normalize(Number(r.singleBearing.toFixed(s.settings.precision))))+'°';
+}
 function pullCell(cell,r,distance){
  cell.textContent=axis(r.latPull,'←','→');
  const step=document.createElement('small');
  step.style.display='block';
  step.textContent=axis(r.longPull,'↓','↑');
- cell.append(step);
- cell.title=r.error??(fmt(distance)+' yd · first '+axis(r.latPull,'left','right')+' · then '+axis(r.longPull,'toward tee','toward hole'));
+ const single=document.createElement('small');
+ single.style.display='block';
+ single.textContent=fmt(r.singleRings);
+ single.setAttribute('aria-label','Single pull '+singlePullText(r));
+ cell.append(step,single);
+ cell.title=r.error??(fmt(distance)+' yd · first '+axis(r.latPull,'left','right')+' · then '+axis(r.longPull,'toward tee','toward hole')+' · single '+singlePullText(r));
 }
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
@@ -201,6 +209,7 @@ function render(){
  $('pa').style.transform='rotate('+(r.latPull<0?270:90)+'deg)';
  $('wa').style.transform='rotate('+s.angle+'deg)';
  $('pullSummary').textContent=r.error??('1. '+axis(r.latPull,'left','right')+' · 2. '+axis(r.longPull,'toward tee','toward hole'));
+ $('singleMove').textContent=r.error?'':'Single pull · '+singlePullText(r);
  $('elevationMove').textContent=r.error?'':'2. Long · '+axis(r.longPull,'toward tee','toward hole');
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
  [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*windStep===normalize(s.angle)));

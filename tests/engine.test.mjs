@@ -243,3 +243,35 @@ test('Carry & Drift scales both wind components around 10 MPH',()=>{
   near(run({...shot,wind,angle:0}).longPull,-rings*.8);
  }
 });
+
+test('Single pull reaches the same endpoint as the two-leg pull with elevation',()=>{
+ for(const fullBaseline of [false,true])for(const angle of [0,45,90,135,180,225,270,315]){
+  for(const elevation of [-.15,0,.2]){
+   const shot={angle,elevation,fullBaseline};
+   const flat=run(shot);
+   near(flat.singleRings,Math.hypot(flat.latPull,flat.longPull));
+   const r=run({...shot,dynamic:true});
+   const k=r.start/input.distance;
+   const bearing=r.singleBearing*Math.PI/180;
+   const side=-Math.sin(bearing);
+   const back=-Math.cos(bearing);
+   if(Math.abs(flat.latPull)>1e-10)assert.ok(Math.sign(side)===Math.sign(-flat.latPull));
+   const length=Math.abs(side)>1e-10 ? -flat.latPull*k/side :
+    (back>0? -Math.expm1(-k*r.singleRings) : -Math.expm1(k*r.singleRings))/back;
+   const radialSide=fullBaseline?0:side*length;
+   const radialBack=back*length;
+   let single=0,long=0;
+   const steps=4000;
+   for(let i=0;i<steps;i++){
+    const t=(i+.5)/steps;
+    single+=length/k/steps/Math.hypot(radialSide*t,1-radialBack*t);
+    long-=radialBack/k/steps/Math.hypot(radialSide,1-radialBack*t);
+   }
+   near(single,r.singleRings,1e-7);
+   near(long,r.longPull,1e-7);
+  }
+ }
+ const zero=run({wind:0,dynamic:true});
+ assert.equal(zero.singleRings,0);
+ assert.equal(zero.singleBearing,null);
+});
