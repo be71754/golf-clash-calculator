@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.11
+
+Apply elevation to lateral drift in Carry & Drift with adjustable sensitivity.
+
 ## V1.4.10
 
 Expose separate headwind and tailwind multipliers for club ring-width calibration. Both default to 2×.

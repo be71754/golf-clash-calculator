@@ -218,3 +218,15 @@ test('Club calibration multipliers independently scale headwind and tailwind',()
  near(run({...shot,angle:90}).latPull,-10);
  near(run({...shot,angle:180,ringCalibration:false}).carryYards,-24);
 });
+
+test('Carry & Drift elevation scales the lateral pull independently',()=>{
+ const shot={carryDrift:carryDriftDefaults,ringCalibration:true,angle:90};
+ near(run(shot).latPull,-10);
+ near(run({...shot,elevation:.1}).latPull,-11);
+ near(run({...shot,elevation:-.1}).latPull,-9);
+ near(run({...shot,elevation:.1,lateralElevationSensitivity:.5}).latPull,-10.5);
+ near(run({...shot,elevation:.1,lateralElevationSensitivity:0}).latPull,-10);
+ near(run({...shot,elevation:.1}).longPull,-1);
+ near(run({...shot,elevation:.1,angle:180}).latPull,0);
+ near(run({...shot,elevation:.1,carryDrift:undefined}).latPull,-10);
+});
