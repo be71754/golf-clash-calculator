@@ -42,10 +42,12 @@ function valid(s){
 function applyCalibration(state){
  state.challenge??=freshSet();
  const settings=state.settings;
- if(settings.carryDriftRates && settings.driftPerMph!==true){
+ if(settings.carryDriftRates && settings.driftPercent!==true){
   const oldDrift=settings.carryDriftRates[2];
-  settings.carryDriftRates[2]=oldDrift===1.333?carryDriftDefaults[2]:oldDrift/5;
-  settings.driftPerMph=true;
+  const perMph=settings.driftPerMph===true?oldDrift:oldDrift/5;
+  const oldDefault=settings.driftPerMph===true?1.33:1.333;
+  settings.carryDriftRates[2]=oldDrift===oldDefault?carryDriftDefaults[2]:perMph*(100/150);
+  settings.driftPercent=true;
  }
  if(settings.longIronCalibration!==1){
   const longIron=settings.model.longirons;
@@ -258,7 +260,7 @@ $('perks').onclick=()=>{
 function settings(p=structuredClone(s.settings)){
  open('Advanced settings');
  const dyn=field('Dynamic ring sizes','checkbox','');dyn.checked=p.dynamic;
- const carryRates=['Headwind carry loss · % per mph','Tailwind carry gain · % per mph','Crosswind drift · yd per mph'].map((label,i)=>{
+ const carryRates=['Headwind carry loss · % per mph','Tailwind carry gain · % per mph','Crosswind drift · % per mph'].map((label,i)=>{
   const input=field(label,'number',(p.carryDriftRates??carryDriftDefaults)[i]);
   input.min=0;
   input.required=true;
@@ -274,7 +276,7 @@ function settings(p=structuredClone(s.settings)){
  btn(fields,'Restore default settings',()=>settings(defaults()));
  btn(fields,'Export backup',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fairway-bags.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
  const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=applyCalibration(data);update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
- apply=state=>{readModel();p.dynamic=dyn.checked;p.driftPerMph=true;p.carryDriftRates=carryRates.map(input=>input.valueAsNumber);p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
+ apply=state=>{readModel();p.dynamic=dyn.checked;p.driftPercent=true;p.carryDriftRates=carryRates.map(input=>input.valueAsNumber);p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
 }
 $('baselineMode').onchange=()=>{
  const mode=$('baselineMode').value;

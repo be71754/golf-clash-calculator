@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.6
+
+Scale crosswind drift with aiming distance, defaulting to 0.88% per MPH.
+
 ## V1.4.5
 
 Add four wind directions per quadrant for 32 quick picks at 11.25° intervals.

@@ -161,11 +161,17 @@ test('Carry and drift convert signed yard offsets into club rings',()=>{
  const tail=run(shot),head=run({...shot,angle:180}),cross=run({...shot,angle:90});
  near(tail.carryYards,7.5);
  near(head.carryYards,-15);
- near(cross.driftYards,13.3);
+ near(cross.driftYards,13.2);
+ for(const distance of [10,45,300]){
+  near(run({...shot,distance,angle:90}).driftYards,13.2*distance/150);
+  near(run({...shot,distance,angle:90}).latPull,cross.latPull);
+  near(run({...shot,distance,angle:180}).carryYards,-.10*distance);
+  near(run({...shot,distance}).carryYards,.05*distance);
+ }
  near(cross.carryYards,0);
  near(tail.longPull,-7.5/tail.start);
  near(head.longPull,15/head.start);
- near(cross.latPull,-13.3/cross.start);
+ near(cross.latPull,-13.2/cross.start);
  near(run({...shot,angle:270}).latPull,-cross.latPull);
  near(run({...shot,angle:45}).carryYards,7.5*Math.SQRT1_2);
  near(run({...shot,angle:90,elevation:.05}).longPull,-.05*cross.baseline);
