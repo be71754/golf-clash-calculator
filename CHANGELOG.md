@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.14
+
+Add a single-pull direction arrow to the compass and club chart.
+
 ## V1.4.13
 
 Show the equivalent single pull alongside the lateral and longitudinal pulls.

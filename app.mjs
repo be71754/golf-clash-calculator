@@ -92,6 +92,14 @@ function pullCell(cell,r,distance){
  const single=document.createElement('small');
  single.style.display='block';
  single.textContent=fmt(r.singleRings);
+ if(r.singleBearing!=null){
+  const arrow=document.createElement('span');
+  arrow.className='single-direction';
+  arrow.textContent='↑';
+  arrow.style.transform='rotate('+r.singleBearing+'deg)';
+  arrow.setAttribute('aria-hidden','true');
+  single.append(' ',arrow);
+ }
  single.setAttribute('aria-label','Single pull '+singlePullText(r));
  cell.append(step,single);
  cell.title=r.error??(fmt(distance)+' yd · first '+axis(r.latPull,'left','right')+' · then '+axis(r.longPull,'toward tee','toward hole')+' · single '+singlePullText(r));
@@ -205,6 +213,8 @@ function render(){
   ((heading<90||heading>270 ? 'Quartering tailwind' : 'Quartering headwind')+(heading<180?' · wind right':' · wind left'));
  $('opposing').hidden=!r.longPull;
  $('opposing').style.transform='rotate('+(r.longPull<0?180:0)+'deg)';
+ $('singleArrow').hidden=r.singleBearing==null;
+ $('singleArrow').style.transform=r.singleBearing==null?'':'rotate('+r.singleBearing+'deg)';
  $('pa').hidden=!r.latPull;
  $('pa').style.transform='rotate('+(r.latPull<0?270:90)+'deg)';
  $('wa').style.transform='rotate('+s.angle+'deg)';

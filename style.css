@@ -16,3 +16,7 @@
 [hidden]{display:none!important}#accuracyControl input{width:100%}
 
 #dial button.intermediate{width:17px;height:17px;font-size:10px}
+
+#face #singleArrow{height:27%;background:#683a96}
+.legend .single-key,.single-direction{color:#683a96}
+.single-direction{display:inline-block}
