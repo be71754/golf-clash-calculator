@@ -10,7 +10,7 @@ export function referenceWindPerRing(category) {
 }
 export const carryDriftDefaults=Object.freeze([1,0.5,0.88]);
 export const normalize = a => ((a % 360) + 360) % 360;
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, linearWind=false, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, linearWind=false, ringCalibration=false, mphPerRing=referenceWindPerRing(category)}) {
  if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
@@ -27,7 +27,11 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  let lateral=baseline*crosswind;
  let longitudinalWind=baseline*alongWind;
  if(carryDrift && distance>0){
-  const [headRate,tailRate,driftRate]=carryDrift;
+  // Reference ring width divided by reference yards, expressed as a percent.
+  const referenceRingPercent=10*(intercept-100*coefficient);
+  const [headRate,tailRate,driftRate]=ringCalibration
+   ? [2*referenceRingPercent,2*referenceRingPercent,referenceRingPercent]
+   : carryDrift;
   const ringWidth=k*distance;
   const headTailWeight=1-Math.abs(heading-180)/90;
   const linearCrossWeight=(1-Math.abs(headTailWeight))*(heading>180?-1:1);

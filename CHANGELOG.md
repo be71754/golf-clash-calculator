@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.9
+
+Calibrate Carry & Drift from each category’s reference ring width, with 1:1 sideways and 2:1 longitudinal at 100 accuracy and reference distance.
+
 ## V1.4.8
 
 Add a linear wind split to Carry & Drift with a sine and cosine option in Advanced settings.

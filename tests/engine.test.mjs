@@ -195,3 +195,17 @@ test('Linear wind allocates shares by angle and keeps the correct signs',()=>{
  }
  near(run({...shot,angle:45,linearWind:false}).driftYards,13.2*Math.SQRT1_2);
 });
+
+test('Ring-width calibration uses each category reference and effective accuracy',()=>{
+ for(const [,,reference,intercept,coefficient] of Object.values(categories)){
+  const shot={reference,intercept,coefficient,distance:reference,carryDrift:carryDriftDefaults,ringCalibration:true,linearWind:true};
+  const width=reference*(intercept-100*coefficient)/10;
+  const cross=run({...shot,angle:90});
+  near(cross.driftYards,10*width);
+  near(cross.latPull,-10);
+  near(run(shot).longPull,-20);
+  near(run({...shot,angle:180}).longPull,20);
+  near(run({...shot,angle:45,distance:reference/2}).longPull,-5);
+  near(run({...shot,angle:90,distance:reference/2,accuracy:0}).latPull,-5*(intercept-100*coefficient)/intercept);
+ }
+});

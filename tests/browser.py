@@ -127,6 +127,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
   assert page.locator('#elevationMove').inner_text()=='2. Long · 0'
  page.locator('#baselineMode').select_option('carryDrift')
  assert page.locator('#rows tr').first.locator('td').count()==10
+ page.locator('#settings').click()
+ page.get_by_label('Use club ring-width calibration in Carry & Drift').uncheck()
+ page.locator('#save').click()
  change('wind',10);change('angle',90);change('yards',120)
  assert '5.28 yd' in page.locator('#metrics').inner_text()
  assert page.locator('#total').inner_text().endswith('left')
