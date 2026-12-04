@@ -23,8 +23,14 @@ function straightPullScale(side,back){
  return Math.log1p(2*length/gap)/length;
 }
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
- if(category==='longirons' && clubName==='The B52')mphPerRing=1;
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+ if(fresh){
+  mphPerRing=1;
+  fullBaseline=false;
+  carryDrift=undefined;
+  elevation=0;
+  dynamic=false;
+ }else if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
  mphPerRing<=0 || accuracy<0 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||

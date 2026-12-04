@@ -31,6 +31,8 @@ function valid(s){
   bounded(p.lateralElevationSensitivity??1,0,1)&&
   (p.ringCalibration===undefined||typeof p.ringCalibration==='boolean')&&
   (p.linearWind===undefined||typeof p.linearWind==='boolean')&&
+  (p.freshMode===undefined||typeof p.freshMode==='boolean')&&
+  (!p.freshMode||!(p.carryDriftMode||p.fullBaseline||p.challengeMode))&&
   (p.carryDriftMode===undefined||typeof p.carryDriftMode==='boolean')&&
   (p.carryDriftRates===undefined||(Array.isArray(p.carryDriftRates)&&p.carryDriftRates.length===3&&p.carryDriftRates.every(rate=>bounded(rate,0))))&&
   (p.fullBaseline===undefined||typeof p.fullBaseline==='boolean')&&typeof p.dynamic==='boolean'&&bounded(p.sensitivity,0,1)&&integer(p.precision,0,4)&&p.balls.length===6&&p.balls.every(v=>bounded(v,0))&&
@@ -107,7 +109,7 @@ function pullCell(cell,r,distance){
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
  const carryDrift=s.settings.carryDriftMode?(s.settings.carryDriftRates??carryDriftDefaults):undefined;
- return calculate({carryDrift,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ return calculate({carryDrift,fresh:s.settings.freshMode,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -200,7 +202,9 @@ function render(){
  renderSpin(c.selected,spinForRow(s.key,c.selected,r));
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
- $('baselineMode').value=challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
+ const freshMode=!!s.settings.freshMode;
+ $('baselineMode').value=freshMode?'fresh':challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
+ $('elevationControl').hidden=$('quick').hidden=freshMode;
  $('accuracy').max=Math.max(challenge?100:120,Math.ceil(c.accuracy),Math.ceil(effectiveStat(equipment(),s.key,slot(),'accuracy',false)));
  $('accuracy').value=c.accuracy;
  $('accuracyValue').textContent=fmt(c.accuracy);
@@ -224,7 +228,7 @@ function render(){
  [...$('bags').children].forEach((b,i)=>b.classList.toggle('active',i===s.bag));
  [...$('dial').querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('active',i*windStep===normalize(s.angle)));
  $('metrics').replaceChildren();
- for(const [label,v,unit] of [...(s.settings.carryDriftMode?[['Drift right (+)',r.driftYards,' yd'],['Carry gain (+)',r.carryYards,' yd']]:[]),['Baseline',r.baseline,''],...(s.settings.carryDriftMode?[]:[['Elevation pull · forward (+)',-r.elevationRings || 0,''],['Wind only · forward (+)',r.longWindPull,'']]),['1. Lat · right (+)',r.latPull,''],['2. Long · forward (+)',r.longPull,''],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
+ for(const [label,v,unit] of [...(s.settings.carryDriftMode?[['Drift right (+)',r.driftYards,' yd'],['Carry gain (+)',r.carryYards,' yd']]:[]),['Baseline',r.baseline,''],...((s.settings.carryDriftMode||freshMode)?[]:[['Elevation pull · forward (+)',-r.elevationRings || 0,''],['Wind only · forward (+)',r.longWindPull,'']]),['1. Lat · right (+)',r.latPull,''],['2. Long · forward (+)',r.longPull,''],['Starting width',r.start,' yd'],['Ending width',r.end,' yd'],['Distance factor',r.multiplier,'×'],['Accuracy divisor',r.divisor,'×']]){
  const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=fmt(v)+(v==null?'':unit);$('metrics').append(dt,dd)}
 }
 for(const id of ['wind','angle','elevation','ball','distance','yards']){
@@ -327,6 +331,7 @@ $('baselineMode').onchange=()=>{
  const mode=$('baselineMode').value;
  s.settings.fullBaseline=mode==='full'||mode==='challenge';
  s.settings.carryDriftMode=mode==='carryDrift';
+ s.settings.freshMode=mode==='fresh';
  s.settings.challengeMode=mode==='challenge';
  update();
 };

@@ -297,3 +297,16 @@ test('Equipped club rate scales calibrated Carry & Drift',()=>{
  near(run({...shot,angle:180,headMultiplier:1.5}).longPull,18);
  near(run({...shot,carryDrift:undefined,angle:90}).latPull,-10);
 });
+
+test('Fresh anchors every category at 1:1 and scales by distance and ring width',()=>{
+ for(const [category,[,,reference,intercept,coefficient]] of Object.entries(categories)){
+  const shot={category,distance:reference,reference,intercept,coefficient,fresh:true,
+   angle:45,elevation:.2,dynamic:true,mphPerRing:2,carryDrift:carryDriftDefaults};
+  near(run(shot).singleRings,10);
+  near(run({...shot,distance:reference*1.13}).singleRings,11.3);
+  near(run({...shot,distance:reference/2}).singleRings,5);
+  for(const accuracy of [0,66]){
+   near(run({...shot,accuracy}).singleRings,10*(intercept-100*coefficient)/(intercept-accuracy*coefficient));
+  }
+ }
+});

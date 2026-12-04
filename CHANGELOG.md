@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.18
+
+Add Fresh, a distance-scaled 1:1 model with category ring-width accuracy adjustment.
+
 ## V1.4.17
 
 Add a per-club Carry & Drift rings-per-MPH override in Edit club.
