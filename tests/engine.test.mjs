@@ -177,7 +177,7 @@ test('Carry and drift convert signed yard offsets into club rings',()=>{
  near(cross.latPull,-13.2/cross.start);
  near(run({...shot,angle:270}).latPull,-cross.latPull);
  near(run({...shot,angle:45}).carryYards,7.5*Math.SQRT1_2);
- near(run({...shot,angle:90,elevation:.05}).longPull,-.05*cross.baseline);
+ near(run({...shot,angle:90,elevation:.05}).longPull,0);
  assert.ok(run({...shot,angle:90,accuracy:0}).latPull>cross.latPull);
  assert.ok(run({...shot,dynamic:true}).longPull<tail.longPull);
  const zero=run({...shot,distance:0});
@@ -226,7 +226,7 @@ test('Carry & Drift elevation scales the lateral pull independently',()=>{
  near(run({...shot,elevation:-.1}).latPull,-9);
  near(run({...shot,elevation:.1,lateralElevationSensitivity:.5}).latPull,-10.5);
  near(run({...shot,elevation:.1,lateralElevationSensitivity:0}).latPull,-10);
- near(run({...shot,elevation:.1}).longPull,-1);
+ near(run({...shot,elevation:.1}).longPull,0);
  near(run({...shot,elevation:.1,angle:180}).latPull,0);
  near(run({...shot,elevation:.1,carryDrift:undefined}).latPull,-10);
 });
@@ -274,4 +274,19 @@ test('Single pull reaches the same endpoint as the two-leg pull with elevation',
  const zero=run({wind:0,dynamic:true});
  assert.equal(zero.singleRings,0);
  assert.equal(zero.singleBearing,null);
+});
+
+test('Downhill strengthens longitudinal Carry & Drift before ring resizing',()=>{
+ for(const ringCalibration of [false,true])for(const dynamic of [false,true]){
+  for(const angle of [0,45,135,180]){
+   const shot={carryDrift:carryDriftDefaults,ringCalibration,dynamic,angle};
+   const level=run(shot),downhill=run({...shot,elevation:.1}),uphill=run({...shot,elevation:-.1});
+   near(downhill.carryYards,level.carryYards*1.1);
+   near(uphill.carryYards,level.carryYards*.9);
+   near(downhill.windLongitudinalYards,downhill.carryYards);
+   assert.ok(Math.abs(downhill.longPull)>Math.abs(level.longPull));
+   assert.ok(Math.abs(uphill.longPull)<Math.abs(level.longPull));
+   if(angle===0||angle===180)near(downhill.singleRings,Math.abs(downhill.longPull));
+  }
+ }
 });

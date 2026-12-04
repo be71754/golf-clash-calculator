@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.15
+
+Scale signed Carry & Drift carry displacement with elevation so downhill strengthens both headwind and tailwind.
+
 ## V1.4.14
 
 Add a single-pull direction arrow to the compass and club chart.

@@ -66,8 +66,9 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  }
  const windLateralYards=k*lateral*distance*(1+elevation*sensitivity);
  if(carryDrift)lateral*=1+elevation*lateralElevationSensitivity;
- const elevationRings=baseline*elevation;
- const longitudinal=longitudinalWind;
+ // Grade changes the magnitude of the signed carry change in Carry & Drift.
+ const longitudinal=carryDrift ? longitudinalWind*(1+elevation) : longitudinalWind;
+ const elevationRings=carryDrift ? 0 : baseline*elevation;
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
  const radialLateral=fullBaseline ? 0 : a;
  const end=Math.hypot(radialLateral,1-b);
@@ -87,21 +88,21 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   else longScale=Math.log1p(2*b/(afterSide+end-b))/b;
  }
  const latPull=-lateral*sideScale;
- const longWindPull=-longitudinalWind*longScale;
+ const longWindPull=-longitudinal*longScale;
  const longPull=longWindPull-elevationRings;
  // Convert the signed elevation rings at the wind endpoint back to distance
  // before counting rings along the shortcut to the same target.
- let backRings=longitudinalWind+elevationRings;
+ let backRings=longitudinal+elevationRings;
  if(dynamic && elevationRings){
   const u=k*elevationRings;
   const change=end*Math.sinh(u)-(1-b)*2*Math.sinh(u/2)**2;
-  backRings=longitudinalWind+change/k;
+  backRings=longitudinal+change/k;
  }
  const singleMagnitude=Math.hypot(lateral,backRings);
  const singleScale=dynamic ? straightPullScale(radialLateral,k*backRings) : 1;
  const singleRings=singleScale!==null&&Number.isFinite(singleMagnitude*singleScale) ? singleMagnitude*singleScale : null;
  const singleBearing=singleRings ? normalize(Math.atan2(-lateral,-backRings)*180/Math.PI) : null;
- const result={singleRings,singleBearing,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinalWind*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
+ const result={singleRings,singleBearing,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinal*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
