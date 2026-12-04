@@ -39,7 +39,7 @@ function valid(s){
   (!p.challengeMode||p.fullBaseline===true)&&
   (s.challenge===undefined||!s.challenge.perks)&&
   s.bags.length===5&&s.bags.concat(s.challenge===undefined?[]:[s.challenge]).every(b=>validPerks(b.perks)&&keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
-  [x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0))&&
+  (x.calibratedRingsPerMph===undefined||bounded(x.calibratedRingsPerMph,0))&&[x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0))&&
   (x.min===null||x.min<=(x.overrides.power??club.power[x.level-1]))}));
  }catch{return false}
 }
@@ -107,7 +107,7 @@ function pullCell(cell,r,distance){
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
  const carryDrift=s.settings.carryDriftMode?(s.settings.carryDriftRates??carryDriftDefaults):undefined;
- return calculate({carryDrift,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ return calculate({carryDrift,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -253,7 +253,13 @@ function editor(draft=structuredClone(slot())){
  const hint=document.createElement('small');hint.textContent=s.settings.challengeMode?'Choose the club and level assigned in game.':'Placeholders include perks. Enter the final in-game stat to override.';fields.append(hint);
  const inputs=stats.map(n=>{const el=field(n==='ballguide'?'Ball guide':n[0].toUpperCase()+n.slice(1),'number',draft.overrides[n]);el.placeholder=effectiveStat(equipment(),s.key,draft,n,false);return el});
  const min=field('Minimum yards · P0','number',draft.min);min.placeholder=categories[s.key][1];
- apply=state=>{draft.min=min.value===''?null:+min.value;draft.overrides={};inputs.forEach((el,i)=>{if(el.value!=='')draft.overrides[stats[i]]=+el.value});equipment(state)[state.key]=draft};
+ const rate=field('Carry & Drift · rings per MPH at reference distance','number',draft.calibratedRingsPerMph);
+ rate.min=0;
+ rate.placeholder='1';
+ apply=state=>{
+  if(rate.value==='')delete draft.calibratedRingsPerMph;
+  else draft.calibratedRingsPerMph=rate.valueAsNumber;
+  draft.min=min.value===''?null:+min.value;draft.overrides={};inputs.forEach((el,i)=>{if(el.value!=='')draft.overrides[stats[i]]=+el.value});equipment(state)[state.key]=draft};
 }
 $('edit').onclick=()=>editor();
 $('perks').onclick=()=>{

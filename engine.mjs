@@ -23,7 +23,7 @@ function straightPullScale(side,back){
  return Math.log1p(2*length/gap)/length;
 }
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
@@ -32,8 +32,8 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  if(carryDrift && !carryDrift.every(rate=>Number.isFinite(rate)&&rate>=0))return fail('Check carry and drift rates');
  if(carryDrift && (!Number.isFinite(lateralElevationSensitivity)||lateralElevationSensitivity<0||lateralElevationSensitivity>1))
   return fail('Check lateral elevation sensitivity');
- if(carryDrift && ringCalibration && ![headMultiplier,tailMultiplier].every(rate=>Number.isFinite(rate)&&rate>=0))
-  return fail('Check headwind and tailwind multipliers');
+ if(carryDrift && ringCalibration && ![headMultiplier,tailMultiplier,calibratedRingsPerMph].every(rate=>Number.isFinite(rate)&&rate>=0))
+  return fail('Check Carry & Drift calibration');
  const k=(intercept-coefficient*accuracy)/10;
  if(k<=0)return fail('Accuracy exceeds ring model');
  const divisor=10*k/(intercept-100*coefficient), multiplier=fullBaseline && distance>0 ? 1 : distance/reference;
@@ -45,7 +45,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  let longitudinalWind=baseline*alongWind;
  if(carryDrift && distance>0){
   // Reference ring width divided by reference yards, expressed as a percent.
-  const referenceRingPercent=10*(intercept-100*coefficient);
+  const referenceRingPercent=10*(intercept-100*coefficient)*calibratedRingsPerMph;
   const [headRate,tailRate,driftRate]=ringCalibration
    ? [headMultiplier*referenceRingPercent,tailMultiplier*referenceRingPercent,referenceRingPercent]
    : carryDrift;

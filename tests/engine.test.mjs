@@ -290,3 +290,10 @@ test('Downhill strengthens longitudinal Carry & Drift before ring resizing',()=>
   }
  }
 });
+
+test('Equipped club rate scales calibrated Carry & Drift',()=>{
+ const shot={carryDrift:carryDriftDefaults,ringCalibration:true,calibratedRingsPerMph:1.2};
+ near(run({...shot,angle:90}).latPull,-12);
+ near(run({...shot,angle:180,headMultiplier:1.5}).longPull,18);
+ near(run({...shot,carryDrift:undefined,angle:90}).latPull,-10);
+});

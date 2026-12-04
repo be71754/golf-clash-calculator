@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.17
+
+Add a per-club Carry & Drift rings-per-MPH override in Edit club.
+
 ## V1.4.16
 
 Restore the standard long iron baseline to 1 MPH per ring at 100 accuracy and reference distance. Migrate the former 0.7 default in saved settings.

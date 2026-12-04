@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.16
+# Fairway Wind · V1.4.17
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -11,6 +11,8 @@ Choose **Experimental · full-distance 1:1** under Baseline model to start every
 Select Experimental · Checkpoint Challenge under Baseline model. Tap a category and use Edit club to enter the club and level assigned by the game, or move Accuracy to the displayed stat. Reset accuracy restores that club level. Challenge equipment is saved separately with no perks. The full-distance bag experiment uses the same compact chart and includes bag perks. Both views keep aiming yards for spin and physical ring widths.
 
 ## Carry & Drift
+
+Use Edit club to set rings per MPH for the equipped club in its bag. Leave the field blank for 1:1. This rate applies with club ring-width calibration enabled, before accuracy, distance, elevation, dynamic sizing, and the headwind or tailwind multiplier.
 
 Choose **Experimental · Carry & Drift** under Baseline model. The standard distance columns show lateral rings first, longitudinal rings second, and the equivalent single-pull count last. The chart and compass show a purple single-pull arrow. The selected shot displays its single-pull bearing, measured clockwise from the original shot line. Both routes aim for the same endpoint, accounting for ring resizing along their respective paths when enabled. By default, each club category uses its own 100-accuracy reference ring width. Dividing that width by reference yards gives the sideways rate, and headwind and tailwind rates each default to twice that. Adjust Club-calibrated headwind multiplier and Club-calibrated tailwind multiplier independently under Advanced settings. Each multiplier applies to every category’s own sideways rate. Uncheck Use club ring-width calibration in Carry & Drift under Advanced settings to use editable percentage rates. The fallback defaults are 1% carry loss per MPH of headwind, 0.5% gain per MPH of tailwind, and 0.88% sideways drift per MPH of crosswind. Edit these rates under Advanced settings. Carry & Drift defaults to a linear wind split, allocating 50% sideways and 50% along the shot line at 45°. Uncheck Linear wind split in Carry & Drift to use sine and cosine. These are experimental estimates. All three percentages apply to the aiming distance for that chart cell, multiplied by aiming distance divided by the club category’s reference distance. With dynamic sizing off, a shot at half the reference distance needs half the wind rings.
 
