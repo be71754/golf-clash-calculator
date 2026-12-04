@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.18
+# Fairway Wind · V1.4.19
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -12,7 +12,7 @@ Select Experimental · Checkpoint Challenge under Baseline model. Tap a category
 
 ## Fresh
 
-Fresh uses the full distance chart and a baseline of 1 ring per MPH at 100 accuracy and the P0 category reference distance. The distance factor is actual aiming yards divided by reference yards. Power-ball bonuses raise slider and chart distances. Entered yards are used directly. Accuracy scales the pull by the ratio of the 100-accuracy ring width to the equipped club’s ring width at the same distance. Fresh uses fixed ring widths during the pull and zero elevation.
+Fresh uses the full distance chart and a baseline of 1 ring per MPH at 100 accuracy and the P0 category reference distance. The distance factor is actual aiming yards divided by reference yards. Power-ball bonuses raise slider and chart distances. Entered yards are used directly. Accuracy scales the pull by the ratio of the 100-accuracy ring width to the equipped club’s ring width at the same distance. Fresh uses zero elevation and counts changing ring widths along the pull when Dynamic ring sizes is enabled.
 
 ## Carry & Drift
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.19
+
+Enable dynamic ring sizing in Fresh.
+
 ## V1.4.18
 
 Add Fresh, a distance-scaled 1:1 model with category ring-width accuracy adjustment.

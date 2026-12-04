@@ -301,12 +301,26 @@ test('Equipped club rate scales calibrated Carry & Drift',()=>{
 test('Fresh anchors every category at 1:1 and scales by distance and ring width',()=>{
  for(const [category,[,,reference,intercept,coefficient]] of Object.entries(categories)){
   const shot={category,distance:reference,reference,intercept,coefficient,fresh:true,
-   angle:45,elevation:.2,dynamic:true,mphPerRing:2,carryDrift:carryDriftDefaults};
+   angle:45,elevation:.2,dynamic:false,mphPerRing:2,carryDrift:carryDriftDefaults};
   near(run(shot).singleRings,10);
   near(run({...shot,distance:reference*1.13}).singleRings,11.3);
   near(run({...shot,distance:reference/2}).singleRings,5);
   for(const accuracy of [0,66]){
    near(run({...shot,accuracy}).singleRings,10*(intercept-100*coefficient)/(intercept-accuracy*coefficient));
   }
+ }
+});
+
+test('Fresh counts changing ring widths on each path at actual aiming distance',()=>{
+ for(const distance of [120,240,271.2]){
+  const shot={fresh:true,dynamic:true,distance};
+  const baseline=10*distance/240;
+  const k=(input.intercept-100*input.coefficient)/10;
+  const tail=run(shot),head=run({...shot,angle:180});
+  near(tail.singleRings,-Math.log1p(-k*baseline)/k);
+  near(head.singleRings,Math.log1p(k*baseline)/k);
+  near(tail.singleRings,-tail.longPull);
+  near(head.singleRings,head.longPull);
+  near(tail.start,k*distance);
  }
 });

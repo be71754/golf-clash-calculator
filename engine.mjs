@@ -29,7 +29,6 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   fullBaseline=false;
   carryDrift=undefined;
   elevation=0;
-  dynamic=false;
  }else if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
