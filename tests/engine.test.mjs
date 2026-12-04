@@ -331,9 +331,39 @@ test('Fresh recovery uses long-iron yards and actual recovery ring widths',()=>{
   const [,,reference,intercept,coefficient]=categories[category];
   const shot={category,distance,accuracy,reference,intercept,coefficient,angle:90,fresh:true};
   const r=run(shot);
-  const expectedYards=10*(distance/135)*.00524*distance;
+  const expectedYards=10*(distance/135)*(63/92/135)*distance;
   near(-r.latPull*r.start,expectedYards);
   near(r.start,(intercept-coefficient*accuracy)*distance/10);
   near(run({...shot,dynamic:true}).singleRings,Math.asinh(expectedYards/distance)*distance/r.start);
  }
+});
+
+test('Workbook outer-ring widths match all twenty anchor values',()=>{
+ const anchors=[
+  ['drivers',140,196,213.75,285],
+  ['woods',84,112,171,228],
+  ['longirons',42,63,114,171],
+  ['shortirons',21,42,57,114],
+  ['wedges',0,14,0,57]
+ ];
+ for(const [category,min100,max100,min0,max0] of anchors){
+  const [,min,reference,intercept,coefficient]=categories[category];
+  const shot={category,reference,intercept,coefficient,fresh:true};
+  near(run({...shot,distance:min}).start,min100/92);
+  near(run({...shot,distance:reference}).start,max100/92);
+  near(run({...shot,distance:min,accuracy:0}).start,min0/92);
+  near(run({...shot,distance:reference,accuracy:0}).start,max0/92);
+ }
+});
+
+test('Driver resizes rings along the workbook distance slope',()=>{
+ const category='drivers';
+ const [,,reference,intercept,coefficient]=categories[category];
+ const shot={category,reference,intercept,coefficient,distance:210,fresh:true,dynamic:true};
+ const r=run(shot);
+ const start=168/92, slope=(196-140)/(92*60);
+ const displacement=r.baseline*start;
+ near(r.end,start-displacement*slope);
+ near(r.singleRings,-Math.log1p(-displacement*slope/start)/slope,1e-7);
+ near(r.singleRings,-r.longPull);
 });

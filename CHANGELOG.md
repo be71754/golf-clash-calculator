@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.21
+
+Use the supplied workbook’s outer-ring anchors for driver, wood, long iron, short iron and wedge.
+
 ## V1.4.20
 
 Use long-iron wind displacement for recovery shots in Fresh.

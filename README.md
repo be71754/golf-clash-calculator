@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.20
+# Fairway Wind · V1.4.21
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -9,6 +9,10 @@ Choose **Experimental · full-distance 1:1** under Baseline model to start every
 ## Checkpoint Challenge
 
 Select Experimental · Checkpoint Challenge under Baseline model. Tap a category and use Edit club to enter the club and level assigned by the game, or move Accuracy to the displayed stat. Reset accuracy restores that club level. Challenge equipment is saved separately with no perks. The full-distance bag experiment uses the same compact chart and includes bag perks. Both views keep aiming yards for spin and physical ring widths.
+
+## Ring-size data
+
+Driver, wood, long iron, short iron and wedge use the supplied v28 workbook’s Club Anchors rows 4–8. The outer ring width is the stored target numerator divided by 92. The driver interpolates its minimum and maximum widths and scales proportionally below the minimum. Rough iron and sand wedge retain their existing coefficients. This update migrates saved default coefficients while preserving custom coefficient pairs. The app retains its current power-ball distances and wind logic.
 
 ## Fresh
 
@@ -55,7 +59,7 @@ With integration disabled the final magnitude is Q. Additional rings equal final
 - All 61 clubs and 446 club-level records in the seven Golf Clash Notebook category files are included, with the six supplied stats per level. Includes starter clubs and five Golden clubs. Stats are factual extracts with the original MIT notice in NOTEBOOK-LICENSE. Completeness is relative to the source snapshot. Current game inventories, special-event clubs and subsequent balance changes require in-game verification. [Pinned source](https://github.com/golf-clash-notebook/golf-clash-notebook.github.io/tree/484e5f890fa84c59a2bd445cda8e9b1ca106f388/modules/site/src/main/resources/microsite/data/clubs).
 - Category reference maxima (240, 180, 135, 90, 45, 135, 120 yd) agree with Notebook's Club.scala. Legacy P0–P5 bonuses (0, 3, 5, 7, 10, 13%) agree with its wind.scala. [Club categories and ball model](https://github.com/golf-clash-notebook/golf-clash-notebook.github.io/tree/484e5f890fa84c59a2bd445cda8e9b1ca106f388/modules/site/src/main/scala/golfclash/notebook).
 - Default minimums of 180, 135, 90 and 45 yd for driver through short iron follow the [community distance discussion](https://www.reddit.com/r/GolfClash/comments/hqhci9/). Notebook's chart uses an approximate 0.66 for long irons (89.1 yd). For wedges, rough irons and sand wedges the app uses zero as a modeling endpoint. Notebook uses quarter-power as a chart sampling point. Physical lower bounds for these three categories remain unverified. Edit club permits changing the minimum in each bag.
-- [Original community ring measurements](https://www.reddit.com/r/GolfClash/comments/dse44t/ring_size_yard_technical/) match the supplied seven intercepts and coefficients. The source uses signed negative slopes and measures a ten-ring bullseye. Our formula subtracts the positive slope magnitude, then divides by ten. The discussion supports physical width measurements. Accuracy normalization, longitudinal elevation weighting and dynamic pull integration are experimental game models.
+- The [original community ring measurements](https://www.reddit.com/r/GolfClash/comments/dse44t/ring_size_yard_technical/) still supply the rough-iron and sand-wedge coefficients. The supplied v28 workbook supplies the other five categories’ default ring widths.
 - Mathematical and browser tests validate implementation. Actual landing accuracy, elevation behavior, and the wind model need measured shots. Spin, secondary wind, curl effects and rollout prediction are outside V1. Club spin, curl and guide values are available as reference in Edit club.
 
 ## Development, tests and hosting

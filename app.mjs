@@ -2,7 +2,7 @@ import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultipl
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
-const defaults=()=>({longIronCalibration:2,dynamic:true,sensitivity:0,precision:2,balls:[0,3,5,7,10,13],
+const defaults=()=>({longIronCalibration:2,ringAnchorsVersion:1,dynamic:true,sensitivity:0,precision:2,balls:[0,3,5,7,10,13],
  model:Object.fromEntries(keys.map(k=>[k,categories[k].slice(2)]))});
 const types=['Star','Tri','Shield'];
 const emptyPerks=()=>types.map(()=>({name:'',effects:{}}));
@@ -54,6 +54,17 @@ function applyCalibration(state){
   const oldDefault=settings.driftPerMph===true?1.33:1.333;
   settings.carryDriftRates[2]=oldDrift===oldDefault?carryDriftDefaults[2]:perMph*(100/150);
   settings.driftPercent=true;
+ }
+ if(settings.ringAnchorsVersion!==1){
+  const previous={drivers:[.25,.001666666],woods:[.209,.00139],longirons:[.1919,.001395],shortirons:[.1397,.000875],wedges:[.137,.001033]};
+  for(const [key,[intercept,coefficient]] of Object.entries(previous)){
+   const model=settings.model[key];
+   if(model[1]===intercept&&model[2]===coefficient){
+    model[1]=categories[key][3];
+    model[2]=categories[key][4];
+   }
+  }
+  settings.ringAnchorsVersion=1;
  }
  if(settings.longIronCalibration!==2){
   const longIron=settings.model.longirons;

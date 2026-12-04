@@ -1,7 +1,12 @@
+// Club Anchors!E4:H8 contains target numerators. Divide by 92 for one outer ring.
+const driverAnchors={min:180,max:240,at100:[140,196],at0:[213.75,285]};
+const driverIntercept=2850/(92*240);
+const driverCoefficient=(285-196)/(920*240);
+
 export const categories = {
- drivers:['Driver',180,240,.25,.001666666], woods:['Wood',135,180,.209,.00139],
- longirons:['Long iron',90,135,.1919,.001395], shortirons:['Short iron',45,90,.1397,.000875],
- wedges:['Wedge',0,45,.137,.001033], roughirons:['Rough iron',0,135,.2988,.00159],
+ drivers:['Driver',180,240,driverIntercept,driverCoefficient], woods:['Wood',135,180,2280/(92*180),(228-112)/(920*180)],
+ longirons:['Long iron',90,135,1710/(92*135),(171-63)/(920*135)], shortirons:['Short iron',45,90,1140/(92*90),(114-42)/(920*90)],
+ wedges:['Wedge',0,45,570/(92*45),(57-14)/(920*45)], roughirons:['Rough iron',0,135,.2988,.00159],
  sandwedges:['Sand wedge',0,120,.3339,.00175]
 };
 export function referenceWindPerRing(category) {
@@ -23,6 +28,26 @@ function straightPullScale(side,back){
  return Math.log1p(2*length/gap)/length;
 }
 
+function driverWidth(yards,accuracy){
+ const {min,max,at100,at0}=driverAnchors;
+ const atMin=at0[0]+accuracy/100*(at100[0]-at0[0]);
+ const atMax=at0[1]+accuracy/100*(at100[1]-at0[1]);
+ if(yards<min)return atMin*yards/min/92;
+ return (atMin+(atMax-atMin)*(yards-min)/(max-min))/92;
+}
+
+function driverPathScale(widthAt,distance,start,side,back,fromSide=0,fromBack=0){
+ let sum=0;
+ const steps=1024;
+ for(let i=0;i<steps;i++){
+  const t=(i+0.5)/steps;
+  const width=widthAt(distance*Math.hypot(fromSide+side*t,1-fromBack-back*t));
+  if(width<=0)return NaN;
+  sum+=start/width;
+ }
+ return sum/steps;
+}
+
 export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
@@ -39,14 +64,18 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   return fail('Check lateral elevation sensitivity');
  if(carryDrift && ringCalibration && ![headMultiplier,tailMultiplier,calibratedRingsPerMph].every(rate=>Number.isFinite(rate)&&rate>=0))
   return fail('Check Carry & Drift calibration');
- const k=(intercept-coefficient*accuracy)/10;
+ const anchoredDriver=category==='drivers'&&intercept===driverIntercept&&coefficient===driverCoefficient;
+ const widthAt=yards=>driverWidth(yards,accuracy);
+ const start=anchoredDriver?widthAt(distance):(intercept-coefficient*accuracy)*distance/10;
+ const k=anchoredDriver&&distance>0?start/distance:(intercept-coefficient*accuracy)/10;
  if(k<=0)return fail('Accuracy exceeds ring model');
  const recovery=fresh&&(category==='roughirons'||category==='sandwedges');
  const [longIronReference,longIronIntercept,longIronCoefficient]=longIronModel;
  const windReference=recovery?longIronReference:reference;
  // Fresh recovery shots share the long iron’s displacement in yards.
  // The actual recovery ring width converts that displacement to rings.
- const referenceWidthRate=recovery?longIronIntercept-100*longIronCoefficient:intercept-100*coefficient;
+ const ordinaryReferenceRate=anchoredDriver&&distance>0?10*driverWidth(distance,100)/distance:intercept-100*coefficient;
+ const referenceWidthRate=recovery?longIronIntercept-100*longIronCoefficient:ordinaryReferenceRate;
  const divisor=10*k/referenceWidthRate;
  const multiplier=fullBaseline && distance>0 ? 1 : distance/windReference;
  const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier;
@@ -83,17 +112,22 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
  const radialLateral=fullBaseline ? 0 : a;
  const end=Math.hypot(radialLateral,1-b);
- const straightScale=dynamic ? straightPullScale(radialLateral,b) : 1;
+ const useDriverPath=dynamic&&anchoredDriver&&distance>0;
+ const scaleStraight=dynamic?straightPullScale(radialLateral,b):1;
+ const straightScale=!dynamic?1:useDriverPath&&scaleStraight!==null
+  ?driverPathScale(widthAt,distance,start,radialLateral,b):scaleStraight;
  if(straightScale===null)return fail('Pull reaches tee');
  const final=q*straightScale;
  const pull=q ? normalize(Math.atan2(-lateral,-longitudinal)*180/Math.PI) : null;
  // Count rings along the actual sideways leg, then along the shot line.
- const sideScale=dynamic && radialLateral ? Math.asinh(radialLateral)/radialLateral : 1;
+ const sideScale=dynamic&&radialLateral
+  ?(useDriverPath?driverPathScale(widthAt,distance,start,radialLateral,0):Math.asinh(radialLateral)/radialLateral):1;
  let longScale=1;
  if(dynamic){
   const afterSide=Math.hypot(1,radialLateral);
   if(Math.hypot(radialLateral,Math.max(0,1-b))<1e-7)return fail('Pull reaches tee');
-  if(Math.abs(b)<1e-10)longScale=1/afterSide;
+  if(useDriverPath)longScale=driverPathScale(widthAt,distance,start,0,b,radialLateral);
+  else if(Math.abs(b)<1e-10)longScale=1/afterSide;
   else if(!radialLateral)longScale=-Math.log1p(-b)/b;
   else if(b>0.9)longScale=(Math.asinh(1/Math.abs(radialLateral))-Math.asinh((1-b)/Math.abs(radialLateral)))/b;
   else longScale=Math.log1p(2*b/(afterSide+end-b))/b;
@@ -106,15 +140,34 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  let backRings=longitudinal+elevationRings;
  if(dynamic && elevationRings){
   const u=k*elevationRings;
-  const change=end*Math.sinh(u)-(1-b)*2*Math.sinh(u/2)**2;
+  let change=end*Math.sinh(u)-(1-b)*2*Math.sinh(u/2)**2;
+  if(useDriverPath){
+   // Invert the longitudinal ring count while staying on the same side of the tee.
+   const direction=Math.sign(elevationRings);
+   const limit=direction>0&&radialLateral===0?Math.max(0,1-b-1e-7):Infinity;
+   const ringsAt=offset=>offset/k*driverPathScale(widthAt,distance,start,0,direction*offset,radialLateral,b);
+   let lo=0,hi=Math.min(limit,Math.max(1e-8,Math.abs(change)));
+   for(let i=0;i<64&&hi<limit&&ringsAt(hi)<Math.abs(elevationRings);i++)hi=Math.min(limit,hi*2);
+   if(ringsAt(hi)<Math.abs(elevationRings))change=NaN;
+   else{
+    for(let i=0;i<36;i++){
+     const mid=(lo+hi)/2;
+     if(ringsAt(mid)<Math.abs(elevationRings))lo=mid;
+     else hi=mid;
+    }
+    change=direction*(lo+hi)/2;
+   }
+  }
   backRings=longitudinal+change/k;
  }
  const singleMagnitude=Math.hypot(lateral,backRings);
- const singleScale=dynamic ? straightPullScale(radialLateral,k*backRings) : 1;
+ const directScale=dynamic?straightPullScale(radialLateral,k*backRings):1;
+ const singleScale=!dynamic?1:useDriverPath&&directScale!==null
+  ?driverPathScale(widthAt,distance,start,radialLateral,k*backRings):directScale;
  const singleRings=singleScale!==null&&Number.isFinite(singleMagnitude*singleScale) ? singleMagnitude*singleScale : null;
  const singleBearing=singleRings ? normalize(Math.atan2(-lateral,-backRings)*180/Math.PI) : null;
  const result={singleRings,singleBearing,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinal*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
- extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start:k*distance,end:k*distance*end,multiplier,divisor};
+ extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start,end:anchoredDriver?widthAt(distance*end):start*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
 
