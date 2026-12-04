@@ -5,7 +5,6 @@ export const categories = {
  sandwedges:['Sand wedge',0,120,.3339,.00175]
 };
 export function referenceWindPerRing(category) {
- if(category==='longirons')return 0.7;
  return category==='roughirons'||category==='sandwedges' ? 2 : 1;
 }
 export const defaultLongWindMultiplier=2;

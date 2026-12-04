@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.16
+
+Restore the standard long iron baseline to 1 MPH per ring at 100 accuracy and reference distance. Migrate the former 0.7 default in saved settings.
+
 ## V1.4.15
 
 Scale signed Carry & Drift carry displacement with elevation so downhill strengthens both headwind and tailwind.

@@ -5,7 +5,7 @@ const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0
 const run=(x={})=>calculate({...input,...x});
 function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
 for(const [category,[name,,reference,intercept,coefficient]] of Object.entries(categories))
- test(name+' at reference maximum',()=>near(run({category,distance:reference,reference,intercept,coefficient}).final,({longirons:10/0.7,roughirons:5,sandwedges:5})[category]??10));
+ test(name+' at reference maximum',()=>near(run({category,distance:reference,reference,intercept,coefficient}).final,({roughirons:5,sandwedges:5})[category]??10));
 test('Zero accuracy, half distance and over maximum',()=>{
  near(run({accuracy:0}).final,3.333,0.001);near(run({reference:90,distance:45,intercept:.1397,coefficient:.000875}).final,5);near(run({distance:271}).final,11.292,.001)});
 test('Zero wind and zero distance',()=>{for(const p of [{distance:0},{wind:0}]){const r=run({...p,dynamic:true});assert.equal(r.final,0);assert.equal(r.pull,null)}});
@@ -116,7 +116,7 @@ test('B52 uses 1 MPH per ring across saved long iron calibrations',()=>{
  const shot={category:'longirons',distance:135,reference:135,intercept:.1919,coefficient:.001395};
  for(const mphPerRing of [undefined,.7,.9]){
   near(run({...shot,clubName:'The B52',mphPerRing}).baseline,10);
-  near(run({...shot,clubName:'The Goliath',mphPerRing}).baseline,10/(mphPerRing??.7));
+  near(run({...shot,clubName:'The Goliath',mphPerRing}).baseline,10/(mphPerRing??1));
  }
 });
 
