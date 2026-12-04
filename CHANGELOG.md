@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.22
+
+Use Calculator!E10:E13 divided by 10 for workbook ring widths.
+
 ## V1.4.21
 
 Use the supplied workbook’s outer-ring anchors for driver, wood, long iron, short iron and wedge.

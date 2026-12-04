@@ -1,12 +1,12 @@
-// Club Anchors!E4:H8 contains target numerators. Divide by 92 for one outer ring.
+// Calculator!E10:E13 returns these target numerators divided by 9. Divide by 10 again for one ring.
 const driverAnchors={min:180,max:240,at100:[140,196],at0:[213.75,285]};
-const driverIntercept=2850/(92*240);
-const driverCoefficient=(285-196)/(920*240);
+const driverIntercept=2850/(90*240);
+const driverCoefficient=(285-196)/(900*240);
 
 export const categories = {
- drivers:['Driver',180,240,driverIntercept,driverCoefficient], woods:['Wood',135,180,2280/(92*180),(228-112)/(920*180)],
- longirons:['Long iron',90,135,1710/(92*135),(171-63)/(920*135)], shortirons:['Short iron',45,90,1140/(92*90),(114-42)/(920*90)],
- wedges:['Wedge',0,45,570/(92*45),(57-14)/(920*45)], roughirons:['Rough iron',0,135,.2988,.00159],
+ drivers:['Driver',180,240,driverIntercept,driverCoefficient], woods:['Wood',135,180,2280/(90*180),(228-112)/(900*180)],
+ longirons:['Long iron',90,135,1710/(90*135),(171-63)/(900*135)], shortirons:['Short iron',45,90,1140/(90*90),(114-42)/(900*90)],
+ wedges:['Wedge',0,45,570/(90*45),(57-14)/(900*45)], roughirons:['Rough iron',0,135,.2988,.00159],
  sandwedges:['Sand wedge',0,120,.3339,.00175]
 };
 export function referenceWindPerRing(category) {
@@ -32,8 +32,8 @@ function driverWidth(yards,accuracy){
  const {min,max,at100,at0}=driverAnchors;
  const atMin=at0[0]+accuracy/100*(at100[0]-at0[0]);
  const atMax=at0[1]+accuracy/100*(at100[1]-at0[1]);
- if(yards<min)return atMin*yards/min/92;
- return (atMin+(atMax-atMin)*(yards-min)/(max-min))/92;
+ if(yards<min)return atMin*yards/min/90;
+ return (atMin+(atMax-atMin)*(yards-min)/(max-min))/90;
 }
 
 function driverPathScale(widthAt,distance,start,side,back,fromSide=0,fromBack=0){
