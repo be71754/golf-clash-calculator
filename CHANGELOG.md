@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.20
+
+Use long-iron wind displacement for recovery shots in Fresh.
+
 ## V1.4.19
 
 Enable dynamic ring sizing in Fresh.

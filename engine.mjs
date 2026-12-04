@@ -23,7 +23,7 @@ function straightPullScale(side,back){
  return Math.log1p(2*length/gap)/length;
 }
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
   fullBaseline=false;
@@ -41,7 +41,14 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   return fail('Check Carry & Drift calibration');
  const k=(intercept-coefficient*accuracy)/10;
  if(k<=0)return fail('Accuracy exceeds ring model');
- const divisor=10*k/(intercept-100*coefficient), multiplier=fullBaseline && distance>0 ? 1 : distance/reference;
+ const recovery=fresh&&(category==='roughirons'||category==='sandwedges');
+ const [longIronReference,longIronIntercept,longIronCoefficient]=longIronModel;
+ const windReference=recovery?longIronReference:reference;
+ // Fresh recovery shots share the long iron’s displacement in yards.
+ // The actual recovery ring width converts that displacement to rings.
+ const referenceWidthRate=recovery?longIronIntercept-100*longIronCoefficient:intercept-100*coefficient;
+ const divisor=10*k/referenceWidthRate;
+ const multiplier=fullBaseline && distance>0 ? 1 : distance/windReference;
  const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier;
  const heading=normalize(angle), theta=heading*Math.PI/180;
  const crosswind=heading%180===0 ? 0 : Math.sin(theta);

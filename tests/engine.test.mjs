@@ -298,8 +298,9 @@ test('Equipped club rate scales calibrated Carry & Drift',()=>{
  near(run({...shot,carryDrift:undefined,angle:90}).latPull,-10);
 });
 
-test('Fresh anchors every category at 1:1 and scales by distance and ring width',()=>{
+test('Fresh anchors non-recovery categories at 1:1 and scales by distance and ring width',()=>{
  for(const [category,[,,reference,intercept,coefficient]] of Object.entries(categories)){
+  if(category==='roughirons'||category==='sandwedges')continue;
   const shot={category,distance:reference,reference,intercept,coefficient,fresh:true,
    angle:45,elevation:.2,dynamic:false,mphPerRing:2,carryDrift:carryDriftDefaults};
   near(run(shot).singleRings,10);
@@ -322,5 +323,17 @@ test('Fresh counts changing ring widths on each path at actual aiming distance',
   near(tail.singleRings,-tail.longPull);
   near(head.singleRings,head.longPull);
   near(tail.start,k*distance);
+ }
+});
+
+test('Fresh recovery uses long-iron yards and actual recovery ring widths',()=>{
+ for(const [category,distance,accuracy] of [['roughirons',135,100],['roughirons',109.836,85],['sandwedges',120,100]]){
+  const [,,reference,intercept,coefficient]=categories[category];
+  const shot={category,distance,accuracy,reference,intercept,coefficient,angle:90,fresh:true};
+  const r=run(shot);
+  const expectedYards=10*(distance/135)*.00524*distance;
+  near(-r.latPull*r.start,expectedYards);
+  near(r.start,(intercept-coefficient*accuracy)*distance/10);
+  near(run({...shot,dynamic:true}).singleRings,Math.asinh(expectedYards/distance)*distance/r.start);
  }
 });
