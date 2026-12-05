@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {secondaryCurl,carryDriftDefaults,calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
+import {distanceFromRingOffset,secondaryCurl,carryDriftDefaults,calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
 const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0,dynamic:false,reference:240,intercept:.25,coefficient:.001666666};
 const run=(x={})=>calculate({...input,...x});
 function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
@@ -566,4 +566,19 @@ test('Fresh secondary curl uses actual distance, physical rings and calibration'
  assert.equal(secondaryCurl({...shot,ringWidth:NaN}),null);
  assert.equal(secondaryCurl({...shot,settings:null}),null);
  assert.equal(secondaryCurl({...shot,distance:0,ringWidth:0}).requiredCurl,0);
+});
+
+test('Signed ring offsets invert the changing width from either club boundary',()=>{
+ const [,min,full,intercept,coefficient]=categories.woods;
+ const k=(intercept-100*coefficient)/10;
+ const shot={min,full,intercept,coefficient,accuracy:100,category:'woods'};
+ near(distanceFromRingOffset({...shot,rings:15}),min*Math.exp(15*k));
+ near(distanceFromRingOffset({...shot,rings:-15}),full*Math.exp(-15*k));
+ near(distanceFromRingOffset({...shot,rings:1000}),full);
+ assert.equal(distanceFromRingOffset({...shot,min:0,rings:15}),null);
+ near(distanceFromRingOffset({...shot,min:0,rings:-15}),full*Math.exp(-15*k));
+ const driver={category:'drivers',min:160,full:240,accuracy:100,intercept:categories.drivers[3],coefficient:categories.drivers[4]};
+ const to180=Math.log(180/160)/(140/90/180);
+ near(distanceFromRingOffset({...driver,rings:to180}),180);
+ assert.ok(distanceFromRingOffset({...driver,rings:to180+5})>180);
 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.28
+
+Convert signed ring offsets from club minimum or full distance into aiming yards.
+
 ## V1.4.27
 
 Add independent experimental secondary wind and curl in Fresh.

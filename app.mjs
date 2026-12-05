@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout,secondaryCurl,secondaryCurlDefaults,validSecondaryCurlSettings} from './engine.mjs';
+import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout,distanceFromRingOffset,secondaryCurl,secondaryCurlDefaults,validSecondaryCurlSettings} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -44,7 +44,7 @@ function valid(s){
   (!p.challengeMode||p.fullBaseline===true)&&
   (s.challenge===undefined||!s.challenge.perks)&&
   s.bags.length===5&&s.bags.concat(s.challenge===undefined?[]:[s.challenge]).every(b=>validPerks(b.perks)&&keys.every(k=>{const x=b[k],club=db[k][x.club];return integer(x.club,0,db[k].length-1)&&integer(x.level,1,club.power.length)&&
-  (x.calibratedRingsPerMph===undefined||bounded(x.calibratedRingsPerMph,0))&&[x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0))&&
+  (x.calibratedRingsPerMph===undefined||bounded(x.calibratedRingsPerMph,0))&&(x.ringOffset===undefined||Number.isFinite(x.ringOffset))&&[x.min,x.yards].every(v=>v===null||bounded(v,0))&&Object.entries(x.overrides).every(([n,v])=>stats.includes(n)&&bounded(v,0))&&
   (x.min===null||x.min<=(x.overrides.power??club.power[x.level-1]))}));
  }catch{return false}
 }
@@ -97,8 +97,13 @@ function clubInfo(key){
  const x=slot(key),c=db[key][x.club],factor=1+s.settings.balls[s.ball]/100;
  const bag=equipment(),full=effectiveStat(bag,key,x,'power')*factor;
  const min=Math.min((x.min??categories[key][1])*factor,full);
- return {name:c.name,accuracy:effectiveStat(bag,key,x,'accuracy'),min,full,
- selected:x.yards??(min+(full-min)*s.pct/100)};
+ const accuracy=effectiveStat(bag,key,x,'accuracy');
+ const [,intercept,coefficient]=s.settings.model[key];
+ const ringAim=x.ringOffset===undefined?null:distanceFromRingOffset({
+  rings:x.ringOffset,min,full,accuracy,category:key,intercept,coefficient
+ });
+ return {name:c.name,accuracy,min,full,ringAim,
+  selected:ringAim??x.yards??(min+(full-min)*s.pct/100)};
 }
 const fmt=v=>v==null?'—':Number(v.toFixed(s.settings.precision)).toLocaleString('en-US',{useGrouping:false,maximumFractionDigits:4});
 function axis(value,negative,positive){
@@ -155,7 +160,10 @@ for(const k of keys){
 }
 function update(){persist();render()}
 function clearAimingYards(){
- for(const key of keys)slot(key).yards=null;
+ for(const key of keys){
+  slot(key).yards=null;
+  delete slot(key).ringOffset;
+ }
 }
 $('resetShot').onclick=()=>{
  Object.assign(s,shotDefaults);
@@ -260,6 +268,16 @@ function render(){
  if(freshMode)renderSecondaryCurl(c.selected,r);
  $('standardDetails').hidden=freshMode;
  $('accuracy').max=Math.max(challenge?100:120,Math.ceil(c.accuracy),Math.ceil(effectiveStat(equipment(),s.key,slot(),'accuracy',false)));
+ const ringOffset=slot().ringOffset;
+ if(document.activeElement!==$('ringOffset'))
+  $('ringOffset').value=ringOffset===undefined?'':(ringOffset>0?'+':'')+ringOffset;
+ let ringMessage='';
+ if(ringOffset!==undefined){
+  ringMessage=c.ringAim!==null?fmt(c.ringAim)+' yd from '+(ringOffset<0?'full distance':'minimum')
+   :c.min===0&&ringOffset>0?'Minimum is 0 yd. Count back from full distance or set a positive minimum.'
+   :'Unable to count rings at this ring width.';
+ }
+ $('ringOffsetStatus').textContent=ringMessage;
  $('accuracy').value=c.accuracy;
  $('accuracyValue').textContent=fmt(c.accuracy);
  $('resetAccuracy').disabled=slot().overrides.accuracy===undefined;
@@ -314,11 +332,25 @@ function render(){
 }
 for(const id of ['wind','angle','elevation','ball','distance','yards']){
  $(id).oninput=()=>{const el=$(id);if(!el.validity.valid||el.value==='')return;
- if(id==='yards')slot().yards=Number(el.value);
+ if(id==='yards'){slot().yards=Number(el.value);delete slot().ringOffset}
  else if(id==='distance'){s.pct=Number(el.value);clearAimingYards()}
  else s[id]=Number(el.value);update()};
  $(id).onblur=()=>{if(id==='yards')$('yards').value=Number(clubInfo(s.key).selected.toFixed(4));else if(['wind','angle'].includes(id))$(id).value=s[id]};
 }
+$('ringOffset').oninput=()=>{
+ const value=$('ringOffset').value.trim().replace(/^−/,'-');
+ if(value==='')delete slot().ringOffset;
+ else{
+  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)||!Number.isFinite(Number(value))){
+   $('ringOffsetStatus').textContent='Enter a signed ring count, such as +15 or −15.';
+   return;
+  }
+  slot().ringOffset=Number(value);
+  slot().yards=null;
+ }
+ update();
+};
+$('ringOffset').onblur=()=>render();
 const fields=$('fields');
 function field(label,type,value,choices){
  const lab=document.createElement('label'),el=document.createElement(choices?'select':'input');lab.textContent=label;el.setAttribute('aria-label',label);

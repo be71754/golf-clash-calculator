@@ -36,6 +36,32 @@ function driverWidth(yards,accuracy){
  return (atMin+(atMax-atMin)*(yards-min)/(max-min))/90;
 }
 
+export function distanceFromRingOffset({rings,min,full,accuracy,category,intercept,coefficient}){
+ if(![rings,min,full,accuracy,intercept,coefficient].every(Number.isFinite)||min<0||full<min)return null;
+ const anchored=category==='drivers'&&intercept===driverIntercept&&coefficient===driverCoefficient;
+ const rate=(intercept-coefficient*accuracy)/10;
+ const widthAt=yards=>anchored?driverWidth(yards,accuracy):rate*yards;
+ let aim=rings<0?full:min;
+ if(rings===0||min===full)return aim;
+ const bounds=[min,full];
+ if(anchored&&min<driverAnchors.min&&driverAnchors.min<full)bounds.splice(1,0,driverAnchors.min);
+ const destinations=rings<0?bounds.slice(0,-1).reverse():bounds.slice(1);
+ let remaining=Math.abs(rings);
+ for(const end of destinations){
+  const width=widthAt(aim),endWidth=widthAt(end),length=Math.abs(end-aim);
+  if(width<=0||endWidth<0)return null;
+  const slope=(endWidth-width)/length;
+  const segmentRings=slope===0?length/width:Math.log1p((endWidth-width)/width)/slope;
+  if(remaining<=segmentRings){
+   const moved=slope===0?width*remaining:width*Math.expm1(slope*remaining)/slope;
+   return Math.max(min,Math.min(full,aim+Math.sign(end-aim)*moved));
+  }
+  remaining-=segmentRings;
+  aim=end;
+ }
+ return aim;
+}
+
 function driverPathScale(widthAt,distance,start,side,back,fromSide=0,fromBack=0){
  let sum=0;
  const steps=1024;

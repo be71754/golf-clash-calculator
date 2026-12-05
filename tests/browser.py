@@ -214,6 +214,20 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert curl.inner_text()=='0.00 NONE'
  page.locator('#baselineMode').select_option('standard')
  assert page.locator('#secondaryCurl').is_hidden()
+ offset=page.locator('#ringOffset')
+ offset.fill('+15')
+ assert 'minimum' in page.locator('#ringOffsetStatus').inner_text()
+ plus=float(page.locator('#yards').input_value())
+ offset.fill('−15')
+ assert 'full distance' in page.locator('#ringOffsetStatus').inner_text()
+ minus=float(page.locator('#yards').input_value())
+ assert plus!=minus
+ page.locator('#ball').select_option('5')
+ assert float(page.locator('#yards').input_value())>minus
+ page.reload();page.wait_for_selector('#rows tr')
+ assert offset.input_value()=='-15'
+ change('yards',200)
+ assert offset.input_value()==''
  assert not errors,errors
  print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()
