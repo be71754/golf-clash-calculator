@@ -243,12 +243,10 @@ function render(){
  const heading=normalize(s.angle);
  $('windDirection').textContent=cardinalWinds[heading]??
   ((heading<90||heading>270 ? 'Quartering tailwind' : 'Quartering headwind')+(heading<180?' · wind right':' · wind left'));
- $('opposing').hidden=!r.longPull;
- $('opposing').style.transform='rotate('+(r.longPull<0?180:0)+'deg)';
+ $('unadjustedArrow').hidden=s.wind<=0;
+ $('unadjustedArrow').style.transform='rotate('+normalize(heading+180)+'deg)';
  $('singleArrow').hidden=r.singleBearing==null;
  $('singleArrow').style.transform=r.singleBearing==null?'':'rotate('+r.singleBearing+'deg)';
- $('pa').hidden=!r.latPull;
- $('pa').style.transform='rotate('+(r.latPull<0?270:90)+'deg)';
  $('wa').style.transform='rotate('+s.angle+'deg)';
  $('pullSummary').textContent=r.error??('1. '+axis(r.latPull,'left','right')+' · 2. '+axis(r.longPull,'toward tee','toward hole'));
  $('singleMove').textContent=r.error?'':'Single pull · '+singlePullText(r);

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.25
+
+Show wind direction, unadjusted pull and adjusted pull on the compass.
+
 ## V1.4.24
 
 Blend Fresh elevation into an empirical headwind correction and show its difference from the integrated flat pull.

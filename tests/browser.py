@@ -154,6 +154,14 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  page.locator('#baselineMode').select_option('fresh')
  fresh_elevation=page.locator('#freshElevation')
  assert fresh_elevation.input_value()=='0'
+ change('wind',10)
+ change('angle',90)
+ assert page.locator('#unadjustedArrow').evaluate('(arrow) => arrow.style.transform')=='rotate(270deg)'
+ assert page.locator('#singleArrow').evaluate('(arrow) => arrow.style.transform')=='rotate(270deg)'
+ page.locator('#freshElevationUp').click()
+ assert page.locator('#singleArrow').evaluate('(arrow) => arrow.style.transform')!='rotate(270deg)'
+ assert page.locator('#unadjustedArrow').evaluate('(arrow) => arrow.style.transform')=='rotate(270deg)'
+ page.locator('#freshElevationReset').click()
  assert [fresh_elevation.get_attribute(n) for n in ['min','max','step']]==['-15','15','0.5']
  assert page.locator('#elevationControl').is_hidden()
  change('wind',0)
