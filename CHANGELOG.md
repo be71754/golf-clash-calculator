@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.26
+
+Give the three compass arrows equal reach and keep the dashed reference visible when the pulls align.
+
 ## V1.4.25
 
 Show wind direction, unadjusted pull and adjusted pull on the compass.
