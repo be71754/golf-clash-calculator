@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.26
+# Fairway Wind · V1.4.27
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -17,6 +17,12 @@ Driver, wood, long iron, short iron and wedge use the supplied v28 workbook’s 
 ## Fresh
 
 Fresh uses the full distance chart and a baseline of 1 ring per MPH at 100 accuracy and the P0 category reference distance. The distance factor is actual aiming yards divided by reference yards. Power-ball bonuses raise slider and chart distances. Entered yards are used directly. Accuracy scales the pull by the ratio of the 100-accuracy ring width to the equipped club’s ring width at the same distance. For rough irons and sand wedges, Fresh takes the 100-accuracy long iron’s wind displacement at the same aiming distance and divides it by the recovery club’s actual ring width. Fresh counts changing ring widths along the pull when Dynamic ring sizes is enabled.
+
+### Experimental secondary wind and curl
+
+Fresh estimates curl for a zero-spin, zero-curl shot using the existing wind-only adjustment after Fresh's primary hang-time adjustment. Let R be those rings before geometric elevation or dynamic sizing, S the ring width at aim, θ the original wind angle and D the actual aiming yards. Primary lateral displacement L = R × S × sin(θ). Total rollout B = 0.30 × D, and the first-to-second landing segment B1 = 0.60 × B. Landing angle α = atan2(L, D). The landing-angle contribution is B × sin(α). The airborne contribution is L × B1 ÷ D. Curl opposes their sum using the setting in yards per curl unit. The small-angle approximation with defaults is −0.48 × L.
+
+Advanced settings lets you adjust total rollout (30%), first bounce allocation (60%) and conversion (1.00 yd per unit), or reset those three defaults. The same assumptions apply to all seven club categories. These values and the assumption that curl can correct the finish without materially moving the first landing are experimental. The result is independent of the primary ring and pull calculation.
 
 ### Experimental geometric and hang-time elevation
 

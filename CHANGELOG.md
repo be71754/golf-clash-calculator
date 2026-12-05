@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.27
+
+Add independent experimental secondary wind and curl in Fresh.
+
 ## V1.4.26
 
 Give the three compass arrows equal reach and keep the dashed reference visible when the pulls align.

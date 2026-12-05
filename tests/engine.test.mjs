@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {carryDriftDefaults,calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
+import {secondaryCurl,carryDriftDefaults,calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
 const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0,dynamic:false,reference:240,intercept:.25,coefficient:.001666666};
 const run=(x={})=>calculate({...input,...x});
 function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
@@ -521,4 +521,49 @@ test('Reference wood at 135° brackets the dynamically integrated flat pull',()=
  assert.ok(up.singleRings<flat.singleRings);
  assert.ok(down.singleBearing>flat.singleBearing);
  assert.ok(up.singleBearing<flat.singleBearing);
+});
+
+test('Fresh secondary curl matches the nine-ring wood example and mirrors wind',()=>{
+ const shot={distance:180,windRings:9,ringWidth:112/90};
+ const cross=secondaryCurl({...shot,angle:90});
+ near(cross.lateral,11.2);
+ near(cross.rollout,54);
+ near(cross.firstBounce,32.4);
+ near(cross.remainingRollout,21.6);
+ near(cross.airborneDeviation,2.016);
+ assert.equal(Math.abs(cross.requiredCurl).toFixed(2),'5.37');
+ for(let angle=0;angle<=360;angle+=22.5){
+  const r=secondaryCurl({...shot,angle});
+  const mirror=secondaryCurl({...shot,angle:360-angle});
+  near(r.requiredCurl,-mirror.requiredCurl);
+  if(angle%180===0)assert.equal(r.requiredCurl,0);
+  else{
+   assert.ok(Math.abs(r.requiredCurl)<=Math.abs(cross.requiredCurl));
+   assert.ok(Math.abs(r.requiredCurl)<Math.abs(r.lateral*.48));
+   assert.ok(Math.sign(r.requiredCurl)===-Math.sign(r.lateral));
+  }
+ }
+ assert.equal(secondaryCurl({...shot,angle:90,windRings:0}).requiredCurl,0);
+ assert.ok(secondaryCurl({...shot,angle:90,windRings:15}).requiredCurl<cross.requiredCurl);
+});
+
+test('Fresh secondary curl uses actual distance, physical rings and calibration',()=>{
+ for(const [category,[,min,reference,intercept,coefficient]] of Object.entries(categories))
+ for(const distance of [min,(min+reference)/2,reference,reference*1.13])
+ for(const accuracy of [0,85,100]){
+  const r=run({category,reference,intercept,coefficient,distance,accuracy,fresh:true,angle:90});
+  const curl=secondaryCurl({distance,angle:90,windRings:r.adjustedWindRings,ringWidth:r.start});
+  near(curl.rollout,distance*.30);
+  near(curl.firstBounce,distance*.18);
+  near(curl.remainingRollout,distance*.12);
+  near(curl.lateral,r.adjustedWindRings*r.start);
+ }
+ const shot={distance:180,angle:90,windRings:9,ringWidth:112/90};
+ const calibrated=secondaryCurl({...shot,settings:{rolloutPercent:50,bouncePercent:25,yardsPerUnit:2}});
+ near(calibrated.firstBounce,22.5);
+ near(calibrated.requiredCurl,-(90*11.2/Math.hypot(11.2,180)+1.4)/2);
+ assert.equal(secondaryCurl({...shot,ringWidth:0}),null);
+ assert.equal(secondaryCurl({...shot,ringWidth:NaN}),null);
+ assert.equal(secondaryCurl({...shot,settings:null}),null);
+ assert.equal(secondaryCurl({...shot,distance:0,ringWidth:0}).requiredCurl,0);
 });

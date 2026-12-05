@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout} from './engine.mjs';
+import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout,secondaryCurl,secondaryCurlDefaults,validSecondaryCurlSettings} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -28,6 +28,7 @@ function valid(s){
   const p=s.settings;
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
   (s.freshElevation===undefined||integer(s.freshElevation*2,-30,30))&&
+  (p.secondaryCurl===undefined||validSecondaryCurlSettings(p.secondaryCurl))&&
   integer(p.geometricCarryPercent??100,0,100)&&
   bounded(p.headMultiplier??defaultLongWindMultiplier,0)&&bounded(p.tailMultiplier??defaultLongWindMultiplier,0)&&
   bounded(p.lateralElevationSensitivity??1,0,1)&&
@@ -192,6 +193,30 @@ function renderSpin(distance,spin){
 const header=$('rows').closest('table').tHead.rows[0];
 const standardColumns=Array.from(header.cells,cell=>cell.textContent);
 const compactColumns=['Club','Accuracy','Pull rings','Top/Back','Side'];
+function renderSecondaryCurl(distance,pull){
+ const curl=secondaryCurl({distance,windRings:pull.adjustedWindRings,ringWidth:pull.start,
+  angle:s.angle,settings:s.settings.secondaryCurl});
+ const direction=curl?.requiredCurl<0?'LEFT':curl?.requiredCurl>0?'RIGHT':'NONE';
+ const magnitude=curl?Math.abs(curl.requiredCurl).toFixed(2):null;
+ const output=magnitude===null?'—':magnitude+' '+(magnitude==='0.00'?'NONE':direction);
+ $('requiredCurl').textContent=output;
+ const rows=$('curlMetrics');
+ rows.replaceChildren();
+ if(!curl)return;
+ for(const [label,value,unit] of [
+  ['Primary lateral wind displacement',curl.lateral,' yd'],['Horizontal landing angle',curl.landingAngle,'°'],
+  ['Total rollout',curl.rollout,' yd'],['First to second landing',curl.firstBounce,' yd'],
+  ['Remaining rollout',curl.remainingRollout,' yd'],['Landing-angle deviation',curl.landingDeviation,' yd'],
+  ['Secondary airborne wind deviation',curl.airborneDeviation,' yd'],
+  ['Total lateral deviation',curl.totalDeviation,' yd'],['Required curl',output,'']
+ ]){
+  const term=document.createElement('dt'),detail=document.createElement('dd');
+  term.textContent=label;
+  detail.textContent=(typeof value==='number'?fmt(value):value)+unit;
+  rows.append(term,detail);
+ }
+}
+
 function render(){
  const compact=!!s.settings.fullBaseline,challenge=!!s.settings.challengeMode;
  const columns=compact?compactColumns:standardColumns;
@@ -231,7 +256,8 @@ function render(){
  $('freshElevationControl').hidden=$('freshElevationButtons').hidden=!freshMode;
  $('freshElevation').value=s.freshElevation??0;
  $('freshElevationValue').textContent=fmt(s.freshElevation??0)+'%';
- $('freshBreakdown').hidden=!freshMode;
+ $('freshBreakdown').hidden=$('secondaryCurl').hidden=!freshMode;
+ if(freshMode)renderSecondaryCurl(c.selected,r);
  $('standardDetails').hidden=freshMode;
  $('accuracy').max=Math.max(challenge?100:120,Math.ceil(c.accuracy),Math.ceil(effectiveStat(equipment(),s.key,slot(),'accuracy',false)));
  $('accuracy').value=c.accuracy;
@@ -369,6 +395,19 @@ function settings(p=structuredClone(s.settings)){
  carryCoefficient.max=100;
  carryCoefficient.step=1;
  carryCoefficient.required=true;
+ const curlSettings=p.secondaryCurl??secondaryCurlDefaults;
+ const curlFields=[
+  ['rolloutPercent','Fresh curl total rollout · %',0,100,1],
+  ['bouncePercent','Fresh curl first bounce allocation · % of rollout',0,100,5],
+  ['yardsPerUnit','Fresh curl conversion · yd per unit',.1,3,.05]
+ ].map(([key,label,min,max,step])=>{
+  const input=field(label,'number',curlSettings[key]);
+  Object.assign(input,{min,max,step,required:true});
+  return [key,input];
+ });
+ btn(fields,'Reset Fresh curl settings',()=>{
+  for(const [key,input] of curlFields)input.value=secondaryCurlDefaults[key];
+ });
  const lateralElevation=field('Carry & Drift lateral elevation sensitivity · 0–1','number',p.lateralElevationSensitivity??1);
  lateralElevation.min=0;lateralElevation.max=1;lateralElevation.required=true;
  const sensitivity=field('Lateral elevation sensitivity for spin · 0–1','number',p.sensitivity);
@@ -382,6 +421,7 @@ function settings(p=structuredClone(s.settings)){
  btn(fields,'Export backup',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fairway-bags.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
  const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=applyCalibration(data);update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
  apply=state=>{
+  p.secondaryCurl=Object.fromEntries(curlFields.map(([key,input])=>[key,input.valueAsNumber]));
   p.geometricCarryPercent=carryCoefficient.valueAsNumber;
   p.lateralElevationSensitivity=lateralElevation.valueAsNumber;
   p.headMultiplier=headMultiplier.valueAsNumber;

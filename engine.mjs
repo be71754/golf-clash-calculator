@@ -219,6 +219,36 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
 
+export const secondaryCurlDefaults=Object.freeze({
+ rolloutPercent:30, bouncePercent:60, yardsPerUnit:1
+});
+
+export function validSecondaryCurlSettings(settings){
+ const {rolloutPercent,bouncePercent,yardsPerUnit}=settings??{};
+ return [rolloutPercent,bouncePercent,yardsPerUnit].every(Number.isFinite)&&
+  rolloutPercent>=0&&rolloutPercent<=100&&bouncePercent>=0&&bouncePercent<=100&&
+  yardsPerUnit>=.1&&yardsPerUnit<=3;
+}
+
+export function secondaryCurl({distance,windRings,ringWidth,angle,settings=secondaryCurlDefaults}){
+ if(![distance,windRings,ringWidth,angle].every(Number.isFinite)||distance<0||
+  windRings<0||ringWidth<0||(distance>0&&ringWidth===0)||!validSecondaryCurlSettings(settings))
+  return null;
+ const heading=normalize(angle);
+ const lateral=distance===0||heading%180===0?0:windRings*ringWidth*Math.sin(heading*Math.PI/180);
+ const rollout=distance*settings.rolloutPercent/100;
+ const firstBounce=rollout*settings.bouncePercent/100;
+ const remainingRollout=rollout-firstBounce;
+ const landingAngle=Math.atan2(lateral,distance);
+ const landingDeviation=rollout*Math.sin(landingAngle);
+ const airborneDeviation=distance>0?lateral*(firstBounce/distance):0;
+ const totalDeviation=landingDeviation+airborneDeviation;
+ const requiredCurl=totalDeviation===0?0:-totalDeviation/settings.yardsPerUnit;
+ const result={lateral,landingAngle:landingAngle*180/Math.PI,rollout,firstBounce,remainingRollout,
+  landingDeviation,airborneDeviation,totalDeviation,requiredCurl};
+ return Object.values(result).every(Number.isFinite)?result:null;
+}
+
 export function estimateRollout(distance) {
  const total=0.33*distance;
  const firstToSecond=0.4*total;

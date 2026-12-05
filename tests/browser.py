@@ -186,6 +186,34 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert saved()['bags']==legacy['bags']
  page.locator('#baselineMode').select_option('standard')
  assert page.locator('#elevation').input_value()=='12'
+ page.locator('#baselineMode').select_option('fresh')
+ page.set_viewport_size({'width':375,'height':812})
+ page.locator('#freshElevationReset').click()
+ change('wind',10);change('angle',90)
+ pull=page.locator('#singleMove').inner_text()
+ curl=page.locator('#requiredCurl')
+ original=curl.inner_text()
+ assert original.endswith('LEFT')
+ page.locator('#secondaryCurl summary').click()
+ assert 'Secondary airborne wind deviation' in page.locator('#curlMetrics').inner_text()
+ assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ page.locator('#settings').click()
+ page.get_by_label('Fresh curl conversion · yd per unit').fill('2')
+ page.locator('#save').click()
+ assert page.locator('#singleMove').inner_text()==pull
+ assert abs(float(curl.inner_text().split()[0])*2-float(original.split()[0]))<.02
+ page.reload();page.wait_for_selector('#rows tr')
+ assert saved()['settings']['secondaryCurl']['yardsPerUnit']==2
+ page.locator('#settings').click()
+ page.get_by_text('Reset Fresh curl settings',exact=True).click()
+ page.locator('#save').click()
+ assert curl.inner_text()==original
+ change('angle',270)
+ assert curl.inner_text()==original.replace('LEFT','RIGHT')
+ change('wind',0)
+ assert curl.inner_text()=='0.00 NONE'
+ page.locator('#baselineMode').select_option('standard')
+ assert page.locator('#secondaryCurl').is_hidden()
  assert not errors,errors
  print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()
