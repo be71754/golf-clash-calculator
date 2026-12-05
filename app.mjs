@@ -262,11 +262,14 @@ function render(){
  if(freshMode){
   const breakdown=[
    ['Aiming distance',c.selected,' yd'],['Physical ring width',r.start,' yd'],
-   ['Flat baseline',r.baseline,' rings'],['Elevation',s.freshElevation??0,'%'],
+   ['Flat baseline before dynamic sizing',r.baseline,' rings'],
+   ['Flat baseline after dynamic sizing',r.flatDynamicRings,' rings'],['Elevation',s.freshElevation??0,'%'],
    ['Hang-time multiplier',r.hangTimeMultiplier,'×',4],
    ['Geometric carry coefficient',s.settings.geometricCarryPercent??100,'%'],
    ['Theoretical geometric carry',r.theoreticalCarryYards,' yd'],
    ['Applied geometric carry',r.appliedCarryYards,' yd'],['Geometric carry',r.geometricCarryRings,' rings'],
+   ['Headwind correction to geometric carry · forward (+)',r.headwindElevationCorrection,' rings'],
+   ['Incremental rings vs flat',r.incrementalRings,' rings'],
    ['Additional wind exposure',r.extraWindRings,' rings'],['Adjusted wind',r.adjustedWindRings,' rings'],
    ['Lateral displacement · right (+)',r.combinedLateral,' rings'],
    ['Longitudinal displacement · forward (+)',r.combinedLongitudinal,' rings'],

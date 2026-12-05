@@ -417,7 +417,7 @@ test('Fresh directional effects, still air, reversal and exact cancellation',()=
    const r=run({...freshWood,angle,freshElevation:e});
    const theta=angle*Math.PI/180;
    near(r.combinedLateral,10*(1+e)*Math.sin(theta));
-   near(r.combinedLongitudinal,10*(1+e)*Math.cos(theta)+e*180/r.start);
+   near(r.combinedLongitudinal,10*(1+e)*Math.cos(theta)+e*180/r.start+r.headwindElevationCorrection);
    near(r.singleRings,Math.hypot(r.combinedLateral,r.combinedLongitudinal));
    if(angle===90||angle===270){
     if(e>0)assert.ok(r.singleBearing>90&&r.singleBearing<270);
@@ -427,10 +427,10 @@ test('Fresh directional effects, still air, reversal and exact cancellation',()=
  }
  const downhill={...freshWood,angle:180,freshElevation:.04,dynamic:true};
  const uphill={...freshWood,angle:0,freshElevation:-.04,dynamic:true};
- near(run({...downhill,wind:1}).singleBearing,180);
+ near(run({...downhill,wind:1}).singleBearing,0);
  near(run({...uphill,wind:1}).singleBearing,0);
- const cancellationWind=run(downhill).geometricCarryRings/1.04;
- const cancelled=run({...downhill,wind:cancellationWind});
+ const cancellationWind=-run(uphill).geometricCarryRings/.96;
+ const cancelled=run({...uphill,wind:cancellationWind});
  assert.equal(cancelled.singleRings,0);
  assert.equal(cancelled.singleBearing,null);
  assert.equal(cancelled.delta,null);
@@ -463,4 +463,62 @@ test('Fresh dynamically counts rings on the combined direction at actual aim and
  assert.equal(zero.geometricCarryRings,0);
  assert.ok(run({...wedge,distance:1,accuracy:10000}).error);
  assert.ok(run({...wedge,distance:1,freshElevation:.2}).error);
+});
+
+test('Fresh headwind correction increases downhill dynamic pull and reduces uphill pull',()=>{
+ for(const [category,[,min,reference,intercept,coefficient]] of Object.entries(categories))
+ for(const distance of [Math.max(20,min),(min+reference)/2,reference*1.13])
+ for(const accuracy of [0,66,100])
+ for(const wind of [3,10,18.1])
+ for(const angle of [112.5,135,157.5,180,202.5,225,247.5]){
+  const shot={category,reference,intercept,coefficient,distance,accuracy,wind,angle,fresh:true,dynamic:true};
+  const flat=run(shot);
+  for(const e of [.005,.02,.05]){
+   const down=run({...shot,freshElevation:e}),up=run({...shot,freshElevation:-e});
+   near(down.flatDynamicRings,flat.singleRings);
+   near(up.flatDynamicRings,flat.singleRings);
+   assert.ok(down.incrementalRings>0,JSON.stringify({category,distance,accuracy,wind,angle,e}));
+   assert.ok(up.incrementalRings<0,JSON.stringify({category,distance,accuracy,wind,angle,e}));
+   const mirror=run({...shot,angle:360-angle,freshElevation:e});
+   near(down.singleRings,mirror.singleRings);
+   near(down.combinedLateral,-mirror.combinedLateral);
+   near(down.combinedLongitudinal,mirror.combinedLongitudinal);
+  }
+ }
+});
+
+test('Fresh preserves crosswind endpoints and blends continuously on both sides',()=>{
+ for(const elevation of [-.05,-.02,-.005,0,.005,.02,.05]){
+  const shot={...freshWood,dynamic:true,freshElevation:elevation};
+  for(const angle of [0,22.5,45,67.5,89,90,270,271,292.5,315,337.5]){
+   const r=run({...shot,angle});
+   assert.equal(r.headwindElevationCorrection,0);
+   near(r.combinedLongitudinal,10*(1+elevation)*Math.cos(angle*Math.PI/180)+r.geometricCarryRings);
+  }
+  for(const boundary of [90,270]){
+   const at=run({...shot,angle:boundary});
+   for(const offset of [-1e-5,1e-5]){
+    const nearBoundary=run({...shot,angle:boundary+offset});
+    near(nearBoundary.singleRings,at.singleRings,1e-5);
+    near(nearBoundary.singleBearing,at.singleBearing,1e-4);
+   }
+  }
+  const left=run({...shot,angle:91}),right=run({...shot,angle:269});
+  near(left.singleRings,right.singleRings);
+  near(left.combinedLateral,-right.combinedLateral);
+ }
+});
+
+test('Reference wood at 135° brackets the dynamically integrated flat pull',()=>{
+ const shot={...freshWood,angle:135,dynamic:true};
+ const flat=run(shot);
+ const down=run({...shot,freshElevation:.02});
+ const up=run({...shot,freshElevation:-.02});
+ near(down.start,112/90);
+ near(down.baseline,10);
+ near(down.geometricCarryRings,3.6/down.start);
+ assert.ok(down.singleRings>flat.singleRings);
+ assert.ok(up.singleRings<flat.singleRings);
+ assert.ok(down.singleBearing>flat.singleBearing);
+ assert.ok(up.singleBearing<flat.singleBearing);
 });

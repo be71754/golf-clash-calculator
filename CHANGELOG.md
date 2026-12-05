@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.24
+
+Blend Fresh elevation into an empirical headwind correction and show its difference from the integrated flat pull.
+
 ## V1.4.23
 
 Separate geometric carry and hang-time wind exposure in Fresh and combine them before dynamic ring sizing.

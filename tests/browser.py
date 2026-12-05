@@ -161,7 +161,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert fresh_elevation.input_value()=='0.5'
  assert page.locator('#elevationMove').inner_text().endswith('tee')
  page.locator('#freshBreakdown summary').click()
- assert 'Geometric carry coefficient' in page.locator('#freshMetrics').inner_text()
+ details=page.locator('#freshMetrics').inner_text()
+ for label in ['Geometric carry coefficient','Flat baseline after dynamic sizing',
+               'Headwind correction to geometric carry','Incremental rings vs flat']:
+  assert label in details
  page.locator('#freshElevationReset').click()
  page.locator('#freshElevationDown').click()
  assert fresh_elevation.input_value()=='-0.5'

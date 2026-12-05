@@ -87,6 +87,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const theoreticalCarryYards=fresh ? distance*freshElevation : 0;
  const appliedCarryYards=theoreticalCarryYards*geometricCarryCoefficient;
  const geometricCarryRings=fresh&&start>0 ? appliedCarryYards/start : 0;
+ let headwindElevationCorrection=0;
  const heading=normalize(angle), theta=heading*Math.PI/180;
  const crosswind=heading%180===0 ? 0 : Math.sin(theta);
  const alongWind=heading%180===90 ? 0 : Math.cos(theta);
@@ -117,7 +118,19 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  // Grade changes the magnitude of the signed carry change in Carry & Drift.
  let longitudinal=carryDrift ? longitudinalWind*(1+elevation) : longitudinalWind;
  if(fresh&&freshElevation!==0){
-  longitudinal+=geometricCarryRings;
+  let elevationOffset=geometricCarryRings;
+  if(baseline>0&&alongWind<0){
+   // Retain the crosswind endpoint, then blend into a headwind-aligned adjustment.
+   const degreesIntoHeadwind=Math.min(heading-90,270-heading);
+   const t=Math.min(1,degreesIntoHeadwind/22.5);
+   const blend=t*t*(3-2*t);
+   const headwindOffset=-geometricCarryRings*Math.abs(alongWind);
+   // An uphill headwind can lose its longitudinal pull, but cannot reverse it here.
+   const limitedOffset=Math.min(headwindOffset,Math.abs(longitudinalWind));
+   elevationOffset=geometricCarryRings*(1-blend)+limitedOffset*blend;
+   headwindElevationCorrection=elevationOffset-geometricCarryRings;
+  }
+  longitudinal+=elevationOffset;
   const tolerance=1e-12*Math.max(1,Math.abs(adjustedWindRings),Math.abs(geometricCarryRings));
   if(Math.abs(longitudinal)<tolerance)longitudinal=0;
   if(Math.hypot(lateral,longitudinal)<tolerance){lateral=0;longitudinal=0}
@@ -180,10 +193,25 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ?driverPathScale(widthAt,distance,start,radialLateral,k*backRings):directScale;
  const singleRings=singleScale!==null&&Number.isFinite(singleMagnitude*singleScale) ? singleMagnitude*singleScale : null;
  const singleBearing=singleRings ? normalize(Math.atan2(-lateral,-backRings)*180/Math.PI) : null;
+ let flatDynamicRings=null;
+ if(fresh){
+  if(!dynamic)flatDynamicRings=baseline;
+  else if(freshElevation===0)flatDynamicRings=singleRings;
+  else{
+   const flatSide=k*baseline*crosswind;
+   const flatBack=k*baseline*alongWind;
+   const scale=straightPullScale(flatSide,flatBack);
+   if(scale!==null){
+    const flatRings=baseline*(useDriverPath?driverPathScale(widthAt,distance,start,flatSide,flatBack):scale);
+    if(Number.isFinite(flatRings))flatDynamicRings=flatRings;
+   }
+  }
+ }
  const freshDetails=fresh ? {
   distance,freshElevation,hangTimeMultiplier,geometricCarryCoefficient,theoreticalCarryYards,
   appliedCarryYards,geometricCarryRings,extraWindRings:baseline*freshElevation,
-  adjustedWindRings,combinedLateral:lateral,combinedLongitudinal:longitudinal,combinedRings:q,
+  adjustedWindRings,headwindElevationCorrection,flatDynamicRings,
+  incrementalRings:flatDynamicRings===null||singleRings===null?null:singleRings-flatDynamicRings,combinedLateral:lateral,combinedLongitudinal:longitudinal,combinedRings:q,
   originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
  } : {};
  const result={singleRings,singleBearing,...freshDetails,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinal*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
