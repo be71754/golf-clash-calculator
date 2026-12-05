@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.23
+
+Separate geometric carry and hang-time wind exposure in Fresh and combine them before dynamic ring sizing.
+
 ## V1.4.22
 
 Use Calculator!E10:E13 divided by 10 for workbook ring widths.

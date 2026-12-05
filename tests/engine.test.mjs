@@ -367,3 +367,100 @@ test('Driver resizes rings along the workbook distance slope',()=>{
  near(r.singleRings,-Math.log1p(-displacement*slope/start)/slope,1e-7);
  near(r.singleRings,-r.longPull);
 });
+
+const [, , woodReference, woodIntercept, woodCoefficient]=categories.woods;
+const freshWood={fresh:true,category:'woods',reference:woodReference,intercept:woodIntercept,coefficient:woodCoefficient,distance:180};
+
+test('Fresh reproduces the two measured wood hang-time cases',()=>{
+ for(const [distance,flat,downhill,width,carry,rings] of [
+  [135,3.60,3.74,.933333333,5.25,5.625],
+  [179,4.37,4.53,1.237530864,6.553775744,5.295848436]
+ ]){
+  const elevation=(downhill-flat)/flat;
+  const r=run({...freshWood,distance,wind:0,freshElevation:elevation});
+  near(r.start,width,1e-7);
+  near(r.hangTimeMultiplier,downhill/flat);
+  near(r.theoreticalCarryYards,carry,1e-7);
+  near(r.appliedCarryYards,carry,1e-7);
+  near(r.geometricCarryRings,rings,1e-5);
+  near(r.singleBearing,180);
+ }
+});
+
+test('Fresh combines the example crosswind vector and applies coefficient only to carry',()=>{
+ const atFlat=run({...freshWood,angle:90});
+ const coefficient=5.5*atFlat.start/(180*.04);
+ const r=run({...freshWood,angle:90,freshElevation:.04,geometricCarryCoefficient:coefficient});
+ near(r.adjustedWindRings,10.4);
+ near(r.extraWindRings,.4);
+ near(r.combinedLateral,10.4);
+ near(r.combinedLongitudinal,5.5);
+ near(r.combinedRings,Math.hypot(10.4,5.5));
+ const displacement=Math.atan2(10.4,5.5)*180/Math.PI;
+ near(r.displacementAngle,displacement);
+ near(r.singleBearing,180+displacement);
+ near(r.delta,displacement-90);
+ for(const geometricCarryCoefficient of [0,.5,1]){
+  const c=run({...freshWood,angle:90,freshElevation:.04,geometricCarryCoefficient});
+  near(c.adjustedWindRings,10.4);
+  near(c.appliedCarryYards,7.2*geometricCarryCoefficient);
+ }
+});
+
+test('Fresh directional effects, still air, reversal and exact cancellation',()=>{
+ for(const e of [-.04,0,.04]){
+  const still=run({...freshWood,freshElevation:e,wind:0,dynamic:true});
+  near(still.adjustedWindRings,0);
+  if(e===0){assert.equal(still.singleRings,0);assert.equal(still.singleBearing,null)}
+  else near(still.singleBearing,e>0?180:0);
+  for(let angle=0;angle<=360;angle+=11.25){
+   const r=run({...freshWood,angle,freshElevation:e});
+   const theta=angle*Math.PI/180;
+   near(r.combinedLateral,10*(1+e)*Math.sin(theta));
+   near(r.combinedLongitudinal,10*(1+e)*Math.cos(theta)+e*180/r.start);
+   near(r.singleRings,Math.hypot(r.combinedLateral,r.combinedLongitudinal));
+   if(angle===90||angle===270){
+    if(e>0)assert.ok(r.singleBearing>90&&r.singleBearing<270);
+    if(e<0)assert.ok(r.singleBearing<90||r.singleBearing>270);
+   }
+  }
+ }
+ const downhill={...freshWood,angle:180,freshElevation:.04,dynamic:true};
+ const uphill={...freshWood,angle:0,freshElevation:-.04,dynamic:true};
+ near(run({...downhill,wind:1}).singleBearing,180);
+ near(run({...uphill,wind:1}).singleBearing,0);
+ const cancellationWind=run(downhill).geometricCarryRings/1.04;
+ const cancelled=run({...downhill,wind:cancellationWind});
+ assert.equal(cancelled.singleRings,0);
+ assert.equal(cancelled.singleBearing,null);
+ assert.equal(cancelled.delta,null);
+});
+
+test('Fresh dynamically counts rings on the combined direction at actual aim and accuracy',()=>{
+ for(const category of Object.keys(categories)){
+  const [,min,reference,intercept,coefficient]=categories[category];
+  for(const distance of [min||2,(min+reference)/2,reference*1.13]){
+   const shot={category,reference,intercept,coefficient,fresh:true,accuracy:66,
+    distance,angle:101.25,freshElevation:.04,wind:8};
+   const flat=run(shot);
+   const adjusted=run({...shot,dynamic:true});
+   near(adjusted.singleBearing,flat.singleBearing);
+   let expected=0;
+   const steps=2048;
+   for(let i=0;i<steps;i++){
+    const t=(i+.5)/steps;
+    const yards=Math.hypot(t*flat.combinedLateral*flat.start,distance-t*flat.combinedLongitudinal*flat.start);
+    const width=run({...shot,distance:yards,freshElevation:0,wind:0}).start;
+    expected+=flat.combinedRings*flat.start/width/steps;
+   }
+   near(adjusted.singleRings,expected,1e-6);
+  }
+ }
+ const wedge={category:'wedges',reference:45,intercept:categories.wedges[3],coefficient:categories.wedges[4],
+  fresh:true,freshElevation:.04,dynamic:true};
+ const zero=run({...wedge,distance:0});
+ assert.equal(zero.singleRings,0);
+ assert.equal(zero.geometricCarryRings,0);
+ assert.ok(run({...wedge,distance:1,accuracy:10000}).error);
+ assert.ok(run({...wedge,distance:1,freshElevation:.2}).error);
+});

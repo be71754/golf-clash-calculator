@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.22
+# Fairway Wind · V1.4.23
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -16,7 +16,15 @@ Driver, wood, long iron, short iron and wedge use the supplied v28 workbook’s 
 
 ## Fresh
 
-Fresh uses the full distance chart and a baseline of 1 ring per MPH at 100 accuracy and the P0 category reference distance. The distance factor is actual aiming yards divided by reference yards. Power-ball bonuses raise slider and chart distances. Entered yards are used directly. Accuracy scales the pull by the ratio of the 100-accuracy ring width to the equipped club’s ring width at the same distance. For rough irons and sand wedges, Fresh takes the 100-accuracy long iron’s wind displacement at the same aiming distance and divides it by the recovery club’s actual ring width. Fresh uses zero elevation and counts changing ring widths along the pull when Dynamic ring sizes is enabled.
+Fresh uses the full distance chart and a baseline of 1 ring per MPH at 100 accuracy and the P0 category reference distance. The distance factor is actual aiming yards divided by reference yards. Power-ball bonuses raise slider and chart distances. Entered yards are used directly. Accuracy scales the pull by the ratio of the 100-accuracy ring width to the equipped club’s ring width at the same distance. For rough irons and sand wedges, Fresh takes the 100-accuracy long iron’s wind displacement at the same aiming distance and divides it by the recovery club’s actual ring width. Fresh counts changing ring widths along the pull when Dynamic ring sizes is enabled.
+
+### Experimental geometric and hang-time elevation
+
+The Fresh slider runs from −15% to +15% in 0.5-point steps. Positive is downhill, negative is uphill. Fresh stores its elevation separately and defaults to 0%, including when opening older saves. **Settings → Fresh geometric carry coefficient** defaults to 100%. Set it between 0% and 100% to test how much independent carry the aiming guide already handles.
+
+First calculate the flat baseline using the club, ball, actual aiming distance and existing ring widths. Given aiming distance D, starting ring width S, fractional elevation E and fractional geometric coefficient K, theoretical geometric carry is D × E. Applied carry is D × E × K, or D × E × K ÷ S in starting rings. Independently, multiply flat wind rings by 1 + E and resolve them into lateral (sine) and longitudinal (cosine) components. Angles 0°, 90°, 180° and 270° represent tailwind, rightward crosswind, headwind and leftward crosswind, respectively. Add applied geometric carry rings to the longitudinal component. The pull points 180° opposite the combined displacement. Dynamic sizing counts the varying ring widths along this combined path. With dynamic sizing off, counts use the starting width. A zero vector has zero rings and no pull bearing.
+
+Recorded wood shots went from 3.60 to 3.74 seconds at 135 yards (+3.89%, theoretical carry +5.250 yards) and from 4.37 to 4.53 seconds at 179 yards (+3.66%, +6.554 yards). The model treats that hang-time change as linear in both wind exposure and theoretical carry and applies the same relationship to every club. The game’s built-in carry compensation and the relationship outside these wood examples still need gameplay validation.
 
 ## Carry & Drift
 

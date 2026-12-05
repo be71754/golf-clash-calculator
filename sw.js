@@ -1,4 +1,4 @@
-const prefix='fairway-wind:'+self.registration.scope+':',cacheName=prefix+'1.4.22';
+const prefix='fairway-wind:'+self.registration.scope+':',cacheName=prefix+'1.4.23';
 const assets=['./','./index.html','./style.css','./app.mjs','./engine.mjs','./clubs.json','./manifest.webmanifest','./icon180.png','./icon192.png','./icon512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);

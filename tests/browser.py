@@ -1,5 +1,5 @@
 """Run against a local static server using Playwright and system Chromium."""
-import os,tempfile
+import json,os,tempfile
 from playwright.sync_api import sync_playwright
 url=os.getenv('CALCULATOR_URL','http://127.0.0.1:8175/')
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
@@ -140,6 +140,41 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  page.reload();page.wait_for_selector('#rows tr')
  assert page.locator('#baselineMode').input_value()=='carryDrift'
  assert '12 yd' in page.locator('#metrics').inner_text()
+ # Legacy elevation remains available in its original mode but never seeds Fresh.
+ page.locator('#baselineMode').select_option('standard')
+ change('elevation',12)
+ legacy=saved()
+ legacy.pop('freshElevation',None)
+ legacy['settings'].pop('geometricCarryPercent',None)
+ page.locator('#settings').click()
+ page.get_by_label('Import backup',exact=False).set_input_files({
+  'name':'legacy.json','mimeType':'application/json','buffer':json.dumps(legacy).encode()
+ })
+ page.locator('#dialog').wait_for(state='hidden')
+ page.locator('#baselineMode').select_option('fresh')
+ fresh_elevation=page.locator('#freshElevation')
+ assert fresh_elevation.input_value()=='0'
+ assert [fresh_elevation.get_attribute(n) for n in ['min','max','step']]==['-15','15','0.5']
+ assert page.locator('#elevationControl').is_hidden()
+ change('wind',0)
+ page.locator('#freshElevationUp').click()
+ assert fresh_elevation.input_value()=='0.5'
+ assert page.locator('#elevationMove').inner_text().endswith('tee')
+ page.locator('#freshBreakdown summary').click()
+ assert 'Geometric carry coefficient' in page.locator('#freshMetrics').inner_text()
+ page.locator('#freshElevationReset').click()
+ page.locator('#freshElevationDown').click()
+ assert fresh_elevation.input_value()=='-0.5'
+ assert page.locator('#elevationMove').inner_text().endswith('hole')
+ page.locator('#settings').click()
+ page.get_by_label('Fresh geometric carry coefficient · %').fill('50')
+ page.locator('#save').click()
+ page.reload();page.wait_for_selector('#rows tr')
+ assert fresh_elevation.input_value()=='-0.5'
+ assert saved()['settings']['geometricCarryPercent']==50
+ assert saved()['bags']==legacy['bags']
+ page.locator('#baselineMode').select_option('standard')
+ assert page.locator('#elevation').input_value()=='12'
  assert not errors,errors
  print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()

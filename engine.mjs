@@ -48,7 +48,7 @@ function driverPathScale(widthAt,distance,start,side,back,fromSide=0,fromBack=0)
  return sum/steps;
 }
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshElevation=0, geometricCarryCoefficient=1, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
   fullBaseline=false;
@@ -56,6 +56,9 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   elevation=0;
  }else if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
+ if(fresh&&(!Number.isFinite(freshElevation)||Math.abs(freshElevation)>.15||
+  !Number.isFinite(geometricCarryCoefficient)||geometricCarryCoefficient<0||geometricCarryCoefficient>1))
+  return fail('Check Fresh elevation settings');
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||
  mphPerRing<=0 || accuracy<0 || distance<0 || wind<0 || reference<=0 || coefficient<0 ||
  intercept<=100*coefficient || sensitivity<0 || sensitivity>1 || elevation<-.5 || elevation>1) return fail('Check inputs');
@@ -79,11 +82,16 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const divisor=10*k/referenceWidthRate;
  const multiplier=fullBaseline && distance>0 ? 1 : distance/windReference;
  const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier;
+ const hangTimeMultiplier=fresh ? 1+freshElevation : 1;
+ const adjustedWindRings=baseline*hangTimeMultiplier;
+ const theoreticalCarryYards=fresh ? distance*freshElevation : 0;
+ const appliedCarryYards=theoreticalCarryYards*geometricCarryCoefficient;
+ const geometricCarryRings=fresh&&start>0 ? appliedCarryYards/start : 0;
  const heading=normalize(angle), theta=heading*Math.PI/180;
  const crosswind=heading%180===0 ? 0 : Math.sin(theta);
  const alongWind=heading%180===90 ? 0 : Math.cos(theta);
- let lateral=baseline*crosswind;
- let longitudinalWind=baseline*alongWind;
+ let lateral=adjustedWindRings*crosswind;
+ let longitudinalWind=adjustedWindRings*alongWind;
  if(carryDrift && distance>0){
   // Reference ring width divided by reference yards, expressed as a percent.
   const referenceRingPercent=10*(intercept-100*coefficient)*calibratedRingsPerMph;
@@ -107,7 +115,13 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const windLateralYards=k*lateral*distance*(1+elevation*sensitivity);
  if(carryDrift)lateral*=1+elevation*lateralElevationSensitivity;
  // Grade changes the magnitude of the signed carry change in Carry & Drift.
- const longitudinal=carryDrift ? longitudinalWind*(1+elevation) : longitudinalWind;
+ let longitudinal=carryDrift ? longitudinalWind*(1+elevation) : longitudinalWind;
+ if(fresh&&freshElevation!==0){
+  longitudinal+=geometricCarryRings;
+  const tolerance=1e-12*Math.max(1,Math.abs(adjustedWindRings),Math.abs(geometricCarryRings));
+  if(Math.abs(longitudinal)<tolerance)longitudinal=0;
+  if(Math.hypot(lateral,longitudinal)<tolerance){lateral=0;longitudinal=0}
+ }
  const elevationRings=carryDrift ? 0 : baseline*elevation;
  const q=Math.hypot(lateral,longitudinal), a=k*lateral, b=k*longitudinal;
  const radialLateral=fullBaseline ? 0 : a;
@@ -166,7 +180,13 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ?driverPathScale(widthAt,distance,start,radialLateral,k*backRings):directScale;
  const singleRings=singleScale!==null&&Number.isFinite(singleMagnitude*singleScale) ? singleMagnitude*singleScale : null;
  const singleBearing=singleRings ? normalize(Math.atan2(-lateral,-backRings)*180/Math.PI) : null;
- const result={singleRings,singleBearing,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinal*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
+ const freshDetails=fresh ? {
+  distance,freshElevation,hangTimeMultiplier,geometricCarryCoefficient,theoreticalCarryYards,
+  appliedCarryYards,geometricCarryRings,extraWindRings:baseline*freshElevation,
+  adjustedWindRings,combinedLateral:lateral,combinedLongitudinal:longitudinal,combinedRings:q,
+  originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
+ } : {};
+ const result={singleRings,singleBearing,...freshDetails,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinal*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start,end:anchoredDriver?widthAt(distance*end):start*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
