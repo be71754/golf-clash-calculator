@@ -20,3 +20,10 @@
 #face #singleArrow{background:#683a96}
 .legend .single-key,.single-direction{color:#683a96}
 .single-direction{display:inline-block}
+#secondaryCurl{grid-column:1/-1}
+#secondaryCurl details{margin-top:8px}
+.secondary-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#secondarySummary{row-gap:7px}
+.signed-input{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+.signed-input input{min-width:0;font-size:16px}
+.signed-input button{min-width:32px}

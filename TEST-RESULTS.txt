@@ -28,3 +28,8 @@ Storage: JSON export/import; close browser and reopen persistent profile; offlin
 No page errors or failed HTTP assets observed during online tests.
 Hardware iPhone/iPad installation and actual game shots were not tested.
 Perk regressions: PASS. All three slots stack and persist offline, bags stay independent, and manual 110 accuracy takes precedence.
+
+V1.4.29 release verification
+Engine: 53 passed. Includes the nine-ring wood reference cases, exact versus small-angle comparison, applied spin limits, lateral method coordination, and independent calibration.
+Browser: PASS in Chromium at phone, tablet and desktop widths. Includes Fresh calibration migration and persistence, signed applied inputs, residuals, primary pull parity when changing secondary corrections, and offline behavior.
+Primary calculation engine and its inputs match the V1.4.28 checkpoint. Physical-device Safari and gameplay validation remain open.

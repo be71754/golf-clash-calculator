@@ -146,6 +146,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  legacy=saved()
  legacy.pop('freshElevation',None)
  legacy['settings'].pop('geometricCarryPercent',None)
+ legacy['settings']['secondaryCurl']={'rolloutPercent':32,'bouncePercent':55,'yardsPerUnit':1.5}
  page.locator('#settings').click()
  page.get_by_label('Import backup',exact=False).set_input_files({
   'name':'legacy.json','mimeType':'application/json','buffer':json.dumps(legacy).encode()
@@ -178,6 +179,11 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert fresh_elevation.input_value()=='-0.5'
  assert page.locator('#elevationMove').inner_text().endswith('hole')
  page.locator('#settings').click()
+ assert page.get_by_label('Fresh total rollout · %').input_value()=='32'
+ assert page.get_by_label('Fresh first bounce allocation · % of rollout').input_value()=='55'
+ assert page.get_by_label('Fresh forward velocity factor').input_value()=='1'
+ assert page.get_by_label('Fresh curl conversion · yd per unit').input_value()=='1.5'
+ page.get_by_text('Reset Fresh spin and curl settings',exact=True).click()
  page.get_by_label('Fresh geometric carry coefficient · %').fill('50')
  page.locator('#save').click()
  page.reload();page.wait_for_selector('#rows tr')
@@ -196,7 +202,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert original.endswith('LEFT')
  page.locator('#secondaryCurl summary').click()
  assert 'Secondary airborne wind deviation' in page.locator('#curlMetrics').inner_text()
- assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ for width in [320,375,768,1440]:
+  page.set_viewport_size({'width':width,'height':812})
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+ page.set_viewport_size({'width':375,'height':812})
  page.locator('#settings').click()
  page.get_by_label('Fresh curl conversion · yd per unit').fill('2')
  page.locator('#save').click()
@@ -205,15 +214,37 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  page.reload();page.wait_for_selector('#rows tr')
  assert saved()['settings']['secondaryCurl']['yardsPerUnit']==2
  page.locator('#settings').click()
- page.get_by_text('Reset Fresh curl settings',exact=True).click()
+ page.get_by_text('Reset Fresh spin and curl settings',exact=True).click()
  page.locator('#save').click()
  assert curl.inner_text()==original
+ assert page.locator('#legacySpin').is_hidden()
+ method=page.locator('#secondaryMethod')
+ method.select_option('sidespin')
+ assert curl.inner_text()=='0.00 NONE'
+ assert page.locator('#requiredSide').inner_text().endswith('left')
+ change('appliedSide',0)
+ assert float(page.locator('#curlMetrics dt:text-is("Remaining lateral error") + dd').text_content().split()[0])>0
+ method.select_option('combined')
+ assert curl.inner_text()==original
+ change('appliedSide',5)
+ page.locator('#flipAppliedSide').click()
+ assert curl.inner_text().endswith('RIGHT')
+ assert page.locator('#singleMove').inner_text()==pull
+ page.reload();page.wait_for_selector('#rows tr')
+ assert method.input_value()=='combined' and page.locator('#appliedSide').input_value()=='-5'
+ change('angle',0)
+ assert page.locator('#requiredSpin').inner_text().endswith('backspin')
+ change('appliedSpin',0)
+ page.locator('#secondaryCurl summary').click()
+ assert float(page.locator('#curlMetrics dt:text-is("Remaining longitudinal error") + dd').text_content().split()[0])>0
+ method.select_option('curl')
+ change('wind',10)
  change('angle',270)
  assert curl.inner_text()==original.replace('LEFT','RIGHT')
  change('wind',0)
  assert curl.inner_text()=='0.00 NONE'
  page.locator('#baselineMode').select_option('standard')
- assert page.locator('#secondaryCurl').is_hidden()
+ assert page.locator('#secondaryCurl').is_hidden() and page.locator('#legacySpin').is_visible()
  offset=page.locator('#ringOffset')
  offset.fill('+15')
  assert 'minimum' in page.locator('#ringOffsetStatus').inner_text()
@@ -229,5 +260,5 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  change('yards',200)
  assert offset.input_value()==''
  assert not errors,errors
- print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, export/import, bag persistence, offline reload and edits, page errors/assets.')
+ print('PASS: four viewports, recalculation, all directions and elevation presets, sliders, angle, power, manual yards, accuracy override, coordinated spin/curl, calibration migration, export/import, bag persistence, offline reload and edits, page errors/assets.')
  ctx.close()

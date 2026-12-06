@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {distanceFromRingOffset,secondaryCurl,carryDriftDefaults,calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
+import {distanceFromRingOffset,secondaryCurl,secondaryWind,carryDriftDefaults,calculate,categories,spinCorrections,estimateRollout} from '../engine.mjs';
 const input={accuracy:100,distance:240,wind:10,angle:0,elevation:0,sensitivity:0,dynamic:false,reference:240,intercept:.25,coefficient:.001666666};
 const run=(x={})=>calculate({...input,...x});
 function near(x,y,tolerance=1e-8){assert.ok(Math.abs(x-y)<tolerance,x+' vs '+y)}
@@ -581,4 +581,75 @@ test('Signed ring offsets invert the changing width from either club boundary',(
  const to180=Math.log(180/160)/(140/90/180);
  near(distanceFromRingOffset({...driver,rings:to180}),180);
  assert.ok(distanceFromRingOffset({...driver,rings:to180+5})>180);
+});
+
+const secondaryWood={distance:180,windRings:9,ringWidth:112/90};
+
+test('Fresh secondary spin reproduces the wood rollout and wind angle examples',()=>{
+ for(const [angle,spin,curl] of [
+  [0,-4.32,0],[22.5,-3.99,2.06],[45,-3.05,3.80],[67.5,-1.65,4.96],[90,0,5.37],
+  [112.5,1.65,4.96],[135,3.05,3.80],[157.5,3.99,2.06],[180,4.32,0]
+ ]){
+  const r=secondaryWind({...secondaryWood,angle});
+  assert.ok(Math.abs(r.requiredSpin-spin)<.01);
+  assert.ok(Math.abs(r.requiredCurl+curl)<.01);
+  near(r.correctedTotalDistance,234);
+  near(r.remainingLongitudinalError,0);
+  near(r.remainingLateralError,0);
+  const mirror=secondaryWind({...secondaryWood,angle:360-angle});
+  near(mirror.requiredSpin,r.requiredSpin);
+  near(mirror.requiredCurl,-r.requiredCurl);
+ }
+ const tail=secondaryWind({...secondaryWood,angle:0});
+ near(tail.longitudinalAirborne,2.016);
+ near(tail.forwardVelocity,3.36);
+ near(tail.uncorrectedTotalDistance,239.376);
+ near(secondaryWind({...secondaryWood,angle:180}).uncorrectedTotalDistance,228.624);
+ const cross=secondaryWind({...secondaryWood,angle:90,method:'sidespin'});
+ assert.equal(Math.abs(cross.requiredSidespin).toFixed(2),'2.16');
+ near(cross.remainingLateralError,0);
+ assert.equal(secondaryWind({...secondaryWood,angle:45,windRings:0}).requiredSpin,0);
+});
+
+test('Fresh coordinates sidespin and curl with applied corrections and spin limits',()=>{
+ const shot={...secondaryWood,angle:90};
+ const curl=secondaryWind({...shot,appliedSidespin:-3});
+ assert.equal(curl.actualSidespin,0);
+ const sidespin=secondaryWind({...shot,method:'sidespin',appliedSidespin:-1});
+ assert.equal(sidespin.requiredCurl,0);
+ near(sidespin.remainingLateralError,curl.totalDeviation-2*shot.ringWidth);
+ const combined=secondaryWind({...shot,method:'combined',appliedSidespin:-1});
+ near(combined.requiredCurl,-sidespin.remainingLateralError);
+ near(combined.remainingLateralError,0);
+ const excess=secondaryWind({...shot,method:'combined',appliedSidespin:-3});
+ assert.ok(excess.requiredCurl>0);
+ near(excess.remainingLateralError,0);
+ const limit=secondaryWind({...shot,angle:45,windRings:50,method:'sidespin'});
+ assert.ok(limit.requiredSpin<-9);
+ assert.ok(limit.requiredSidespin<-5);
+ assert.equal(limit.actualSpin,-9);
+ assert.equal(limit.actualSidespin,-5);
+ assert.ok(limit.remainingLongitudinalError>0);
+ assert.ok(limit.remainingLateralError>0);
+});
+
+test('Fresh secondary calibration separates forward velocity and spin conversions',()=>{
+ const shot={...secondaryWood,settings:{
+  rolloutPercent:40,bouncePercent:50,forwardVelocityFactor:.5,topspinConversion:2,
+  backspinConversion:.5,sidespinConversion:4,yardsPerUnit:2
+ }};
+ const tail=secondaryWind({...shot,angle:0,appliedSpin:1});
+ near(tail.rollout,72);
+ near(tail.firstBounce,36);
+ near(tail.longitudinalDeviation,4.48);
+ near(tail.requiredSpin,-7.2);
+ near(tail.remainingLongitudinalError,4.48+2*shot.ringWidth);
+ near(secondaryWind({...shot,angle:180}).requiredSpin,1.8);
+ const cross=secondaryWind({...shot,angle:90});
+ near(cross.requiredCurl,-cross.totalDeviation/2);
+ near(cross.requiredSidespin,-cross.totalDeviation/(4*shot.ringWidth));
+ near(secondaryWind({...shot,angle:0,settings:{forwardVelocityFactor:0}}).requiredSpin,-1.62);
+ assert.equal(secondaryWind({...shot,angle:90,distance:NaN}),null);
+ assert.equal(secondaryWind({...shot,angle:90,ringWidth:-1}),null);
+ assert.equal(secondaryWind({...shot,angle:90,settings:{topspinConversion:0}}),null);
 });

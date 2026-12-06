@@ -245,35 +245,78 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
 
-export const secondaryCurlDefaults=Object.freeze({
- rolloutPercent:30, bouncePercent:60, yardsPerUnit:1
+// Shared by the engine, saved settings validation and calibration controls.
+export const secondaryCalibration=Object.freeze({
+ rolloutPercent:[30,0,100,1],bouncePercent:[60,0,100,5],forwardVelocityFactor:[1,0,3,.05],
+ topspinConversion:[1,.1,3,.05],backspinConversion:[1,.1,3,.05],
+ sidespinConversion:[2,.1,4,.05],yardsPerUnit:[1,.1,3,.05]
 });
+export const secondaryCurlDefaults=Object.freeze(Object.fromEntries(
+ Object.entries(secondaryCalibration).map(([key,[value]])=>[key,value])
+));
+export const secondaryLateralMethods=Object.freeze(['curl','sidespin','combined']);
+export const secondarySpinLimits=Object.freeze({longitudinal:9,lateral:5});
 
 export function validSecondaryCurlSettings(settings){
- const {rolloutPercent,bouncePercent,yardsPerUnit}=settings??{};
- return [rolloutPercent,bouncePercent,yardsPerUnit].every(Number.isFinite)&&
-  rolloutPercent>=0&&rolloutPercent<=100&&bouncePercent>=0&&bouncePercent<=100&&
-  yardsPerUnit>=.1&&yardsPerUnit<=3;
+ return !!settings&&typeof settings==='object'&&!Array.isArray(settings)&&
+  Object.entries(secondaryCalibration).every(([key,[,min,max]])=>
+   !Object.hasOwn(settings,key)||Number.isFinite(settings[key])&&settings[key]>=min&&settings[key]<=max);
 }
 
-export function secondaryCurl({distance,windRings,ringWidth,angle,settings=secondaryCurlDefaults}){
+export function secondaryWind({distance,windRings,ringWidth,angle,settings=secondaryCurlDefaults,
+ method='curl',appliedSpin=null,appliedSidespin=null}){
  if(![distance,windRings,ringWidth,angle].every(Number.isFinite)||distance<0||
-  windRings<0||ringWidth<0||(distance>0&&ringWidth===0)||!validSecondaryCurlSettings(settings))
-  return null;
- const heading=normalize(angle);
- const lateral=distance===0||heading%180===0?0:windRings*ringWidth*Math.sin(heading*Math.PI/180);
- const rollout=distance*settings.rolloutPercent/100;
- const firstBounce=rollout*settings.bouncePercent/100;
+  windRings<0||ringWidth<0||(distance>0&&ringWidth===0)||!validSecondaryCurlSettings(settings)||
+  !secondaryLateralMethods.includes(method)||
+  (appliedSpin!==null&&!Number.isFinite(appliedSpin))||
+  (appliedSidespin!==null&&!Number.isFinite(appliedSidespin)))return null;
+ const p={...secondaryCurlDefaults,...settings};
+ const heading=normalize(angle), theta=heading*Math.PI/180;
+ const primaryYards=distance===0?0:windRings*ringWidth;
+ const lateral=heading%180===0?0:primaryYards*Math.sin(theta);
+ const longitudinal=heading%180===90?0:primaryYards*Math.cos(theta);
+ const rolloutFraction=p.rolloutPercent/100;
+ const airborneFactor=rolloutFraction*p.bouncePercent/100;
+ const rollout=distance*rolloutFraction;
+ const firstBounce=distance*airborneFactor;
  const remainingRollout=rollout-firstBounce;
+ const longitudinalAirborne=longitudinal*airborneFactor;
+ const forwardVelocity=longitudinal*rolloutFraction*p.forwardVelocityFactor;
+ const longitudinalDeviation=longitudinalAirborne+forwardVelocity;
+ const spinWidth=bars=>ringWidth*(bars<0?p.backspinConversion:p.topspinConversion);
+ const requiredSpin=longitudinalDeviation===0?0:-longitudinalDeviation/spinWidth(-longitudinalDeviation);
+ const limited=(bars,max)=>Math.max(-max,Math.min(max,bars));
+ const actualSpin=limited(appliedSpin??requiredSpin,secondarySpinLimits.longitudinal);
+ const appliedSpinDisplacement=actualSpin*spinWidth(actualSpin);
+ const remainingLongitudinalError=longitudinalDeviation+appliedSpinDisplacement;
+ const uncorrectedRollout=rollout+longitudinalDeviation;
+ const correctedRollout=uncorrectedRollout+appliedSpinDisplacement;
+
  const landingAngle=Math.atan2(lateral,distance);
  const landingDeviation=rollout*Math.sin(landingAngle);
- const airborneDeviation=distance>0?lateral*(firstBounce/distance):0;
+ const airborneDeviation=lateral*airborneFactor;
  const totalDeviation=landingDeviation+airborneDeviation;
- const requiredCurl=totalDeviation===0?0:-totalDeviation/settings.yardsPerUnit;
- const result={lateral,landingAngle:landingAngle*180/Math.PI,rollout,firstBounce,remainingRollout,
-  landingDeviation,airborneDeviation,totalDeviation,requiredCurl};
+ const sidespinWidth=ringWidth*p.sidespinConversion;
+ const requiredSidespin=totalDeviation===0?0:-totalDeviation/sidespinWidth;
+ const actualSidespin=method==='curl'?0:limited(
+  appliedSidespin??(method==='sidespin'?requiredSidespin:0),secondarySpinLimits.lateral
+ );
+ const recommendedSidespin=method==='sidespin'?requiredSidespin:actualSidespin;
+ const appliedSidespinDisplacement=actualSidespin*sidespinWidth;
+ const remainingLateralDisplacement=totalDeviation+appliedSidespinDisplacement;
+ const requiredCurl=method==='sidespin'||remainingLateralDisplacement===0?0:
+  -remainingLateralDisplacement/p.yardsPerUnit;
+ const remainingLateralError=remainingLateralDisplacement+requiredCurl*p.yardsPerUnit;
+ const result={lateral,longitudinal,landingAngle:landingAngle*180/Math.PI,rollout,firstBounce,remainingRollout,
+  longitudinalAirborne,forwardVelocity,longitudinalDeviation,requiredSpin,actualSpin,appliedSpinDisplacement,
+  uncorrectedRollout,correctedRollout,uncorrectedTotalDistance:distance+uncorrectedRollout,
+  correctedTotalDistance:distance+correctedRollout,remainingLongitudinalError,
+  landingDeviation,airborneDeviation,totalDeviation,requiredSidespin,recommendedSidespin,actualSidespin,
+  appliedSidespinDisplacement,remainingLateralDisplacement,requiredCurl,remainingLateralError};
  return Object.values(result).every(Number.isFinite)?result:null;
 }
+
+export const secondaryCurl=secondaryWind;
 
 export function estimateRollout(distance) {
  const total=0.33*distance;

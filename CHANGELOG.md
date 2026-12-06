@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.29
+
+Replace the Fresh spin and curl panels with a coordinated secondary wind model. Add separate spin calibrations, three lateral correction methods, applied spin inputs, and rollout and residual diagnostics.
+
 ## V1.4.28
 
 Convert signed ring offsets from club minimum or full distance into aiming yards.

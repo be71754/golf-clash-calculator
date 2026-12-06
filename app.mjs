@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout,distanceFromRingOffset,secondaryCurl,secondaryCurlDefaults,validSecondaryCurlSettings} from './engine.mjs';
+import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout,distanceFromRingOffset,secondaryWind,secondaryCurlDefaults,validSecondaryCurlSettings,secondaryCalibration,secondaryLateralMethods,secondarySpinLimits} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -18,7 +18,7 @@ function effectiveStat(bag,key,slot,stat,manual=true){
 }
 const freshClub=()=>({club:1,level:1,overrides:{},min:null,yards:null});
 const freshSet=()=>Object.fromEntries(keys.map(k=>[k,freshClub()]));
-const shotDefaults={wind:0,angle:0,elevation:0,freshElevation:0,ball:0,pct:100};
+const shotDefaults={wind:0,angle:0,elevation:0,freshElevation:0,ball:0,pct:100,secondaryMethod:'curl',appliedSpin:null,appliedSide:null};
 const fresh=()=>({version:1,bag:0,key:'drivers',...shotDefaults,settings:defaults(),
  challenge:freshSet(),bags:Array.from({length:5},freshSet)});
 const bounded=(v,min,max=Infinity)=>Number.isFinite(v)&&v>=min&&v<=max;
@@ -28,6 +28,9 @@ function valid(s){
   const p=s.settings;
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
   (s.freshElevation===undefined||integer(s.freshElevation*2,-30,30))&&
+  (s.secondaryMethod===undefined||secondaryLateralMethods.includes(s.secondaryMethod))&&
+  (s.appliedSpin==null||bounded(s.appliedSpin,-secondarySpinLimits.longitudinal,secondarySpinLimits.longitudinal))&&
+  (s.appliedSide==null||bounded(s.appliedSide,-secondarySpinLimits.lateral,secondarySpinLimits.lateral))&&
   (p.secondaryCurl===undefined||validSecondaryCurlSettings(p.secondaryCurl))&&
   integer(p.geometricCarryPercent??100,0,100)&&
   bounded(p.headMultiplier??defaultLongWindMultiplier,0)&&bounded(p.tailMultiplier??defaultLongWindMultiplier,0)&&
@@ -168,10 +171,29 @@ function clearAimingYards(){
 $('resetShot').onclick=()=>{
  Object.assign(s,shotDefaults);
  clearAimingYards();
- $('remaining').value='';
+ for(const id of ['remaining','appliedSpin','appliedSide'])$(id).value='';
  update();
 };
 $('remaining').oninput=render;
+$('secondaryMethod').onchange=()=>{
+ s.secondaryMethod=$('secondaryMethod').value;
+ update();
+};
+for(const [id,max] of [['appliedSpin',secondarySpinLimits.longitudinal],['appliedSide',secondarySpinLimits.lateral]]){
+ const input=$(id);
+ input.oninput=()=>{
+  if(input.validity.badInput)return;
+  const bars=input.valueAsNumber;
+  s[id]=input.value===''?null:Math.max(-max,Math.min(max,bars));
+  update();
+ };
+ input.onchange=()=>{input.value=s[id]??'';};
+ $('flip'+id[0].toUpperCase()+id.slice(1)).onclick=()=>{
+  if(!s[id])return;
+  s[id]=-s[id];
+  update();
+ };
+}
 function shotSpin(distance,pull,remaining){
  return spinCorrections({distance,lateralYards:pull.windLateralYards,
   longitudinalYards:pull.windLongitudinalYards,remaining});
@@ -201,22 +223,53 @@ function renderSpin(distance,spin){
 const header=$('rows').closest('table').tHead.rows[0];
 const standardColumns=Array.from(header.cells,cell=>cell.textContent);
 const compactColumns=['Club','Accuracy','Pull rings','Top/Back','Side'];
-function renderSecondaryCurl(distance,pull){
- const curl=secondaryCurl({distance,windRings:pull.adjustedWindRings,ringWidth:pull.start,
-  angle:s.angle,settings:s.settings.secondaryCurl});
- const direction=curl?.requiredCurl<0?'LEFT':curl?.requiredCurl>0?'RIGHT':'NONE';
- const magnitude=curl?Math.abs(curl.requiredCurl).toFixed(2):null;
- const output=magnitude===null?'—':magnitude+' '+(magnitude==='0.00'?'NONE':direction);
- $('requiredCurl').textContent=output;
+function secondaryForRow(key,distance,pull){
+ return secondaryWind({distance,windRings:pull.adjustedWindRings,ringWidth:pull.start,angle:s.angle,
+  method:s.secondaryMethod??'curl',settings:s.settings.secondaryCurl,
+  ...(key===s.key?{appliedSpin:s.appliedSpin??null,appliedSidespin:s.appliedSide??null}:{})
+ });
+}
+const secondaryAmount=(value,negative,positive,unit='')=>{
+ if(!Number.isFinite(value))return '—';
+ const amount=Math.abs(value).toFixed(2);
+ return unit ? (amount==='0.00'?amount+' '+unit:amount+' '+unit+' '+(value<0?negative:positive)):
+  amount+' '+(amount==='0.00'?'NONE':value<0?negative:positive);
+};
+function renderSecondaryWind(distance,pull,spin){
+ const method=s.secondaryMethod??'curl';
+ $('secondaryMethod').value=method;
+ $('appliedSideLabel').hidden=method==='curl';
+ $('appliedSide').placeholder=method==='combined'?'0':'Auto';
+ for(const id of ['appliedSpin','appliedSide'])
+  if(document.activeElement!==$(id))$(id).value=s[id]??'';
+ const bars=value=>secondaryAmount(value,'backspin','topspin','bars');
+ const side=value=>secondaryAmount(value,'left','right','bars');
+ const curl=value=>secondaryAmount(value,'LEFT','RIGHT');
+ const yards=value=>value.toFixed(2)+' yd';
+ $('requiredSpin').textContent=bars(spin?.requiredSpin);
+ $('requiredSideLabel').textContent=method==='combined'?'Sidespin used':'Sidespin';
+ $('requiredSide').textContent=side(spin?.recommendedSidespin);
+ $('requiredCurl').textContent=curl(spin?.requiredCurl);
+ $('secondaryRollout').textContent=spin?spin.uncorrectedRollout.toFixed(2)+' → '+yards(spin.correctedRollout):'—';
+ $('secondaryApplied').textContent=spin?
+  'Modeled applied: '+bars(spin.actualSpin)+' · '+side(spin.actualSidespin)+
+  '. Theoretical limits: 9 top/back, 5 side.': 'Secondary correction unavailable for this aim or ring width.';
  const rows=$('curlMetrics');
  rows.replaceChildren();
- if(!curl)return;
+ if(!spin)return;
  for(const [label,value,unit] of [
-  ['Primary lateral wind displacement',curl.lateral,' yd'],['Horizontal landing angle',curl.landingAngle,'°'],
-  ['Total rollout',curl.rollout,' yd'],['First to second landing',curl.firstBounce,' yd'],
-  ['Remaining rollout',curl.remainingRollout,' yd'],['Landing-angle deviation',curl.landingDeviation,' yd'],
-  ['Secondary airborne wind deviation',curl.airborneDeviation,' yd'],
-  ['Total lateral deviation',curl.totalDeviation,' yd'],['Required curl',output,'']
+  ['Actual aiming distance',distance,' yd'],['Physical ring width',pull.start,' yd/ring'],
+  ['Primary longitudinal wind displacement',spin.longitudinal,' yd'],['Primary lateral wind displacement',spin.lateral,' yd'],
+  ['Baseline rollout',spin.rollout,' yd'],['First to second landing',spin.firstBounce,' yd'],
+  ['Remaining rollout',spin.remainingRollout,' yd'],['Longitudinal airborne wind deviation',spin.longitudinalAirborne,' yd'],
+  ['Forward velocity displacement',spin.forwardVelocity,' yd'],['Combined longitudinal displacement',spin.longitudinalDeviation,' yd'],
+  ['Predicted uncorrected rollout',spin.uncorrectedRollout,' yd'],['Predicted corrected rollout',spin.correctedRollout,' yd'],
+  ['Uncorrected total distance',spin.uncorrectedTotalDistance,' yd'],['Corrected total distance',spin.correctedTotalDistance,' yd'],
+  ['Horizontal landing angle',spin.landingAngle,'°'],['Landing-angle deviation',spin.landingDeviation,' yd'],
+  ['Secondary airborne wind deviation',spin.airborneDeviation,' yd'],['Total lateral deviation',spin.totalDeviation,' yd'],
+  ['Full sidespin equivalent',side(spin.requiredSidespin),''],['Applied sidespin displacement',spin.appliedSidespinDisplacement,' yd'],
+  ['Lateral displacement before curl',spin.remainingLateralDisplacement,' yd'],['Remaining curl requirement',curl(spin.requiredCurl),''],
+  ['Remaining longitudinal error',spin.remainingLongitudinalError,' yd'],['Remaining lateral error',spin.remainingLateralError,' yd']
  ]){
   const term=document.createElement('dt'),detail=document.createElement('dd');
   term.textContent=label;
@@ -227,6 +280,7 @@ function renderSecondaryCurl(distance,pull){
 
 function render(){
  const compact=!!s.settings.fullBaseline,challenge=!!s.settings.challengeMode;
+ const freshMode=!!s.settings.freshMode;
  const columns=compact?compactColumns:standardColumns;
  if(header.cells.length!==columns.length){
   header.replaceChildren(...columns.map(label=>{const th=document.createElement('th');th.textContent=label;return th}));
@@ -250,22 +304,22 @@ function render(){
   const distances=[0,.25,.5,.75,1].map(f=>c.min+(c.full-c.min)*f).concat(c.selected,ref*(1+s.settings.balls[s.ball]/100));
   distances.forEach((d,j)=>{const r=compute(k,d,c.accuracy);pullCell(row.cells[j+1],r,d)});
   }
-  const spin=spinForRow(k,c.selected,selected);
-  row.cells[columns.length-2].textContent=spinLabel(spin.windSpin,'T','B',true);
-  row.cells[columns.length-1].textContent=spinLabel(spin.side,'L','R',true);
+  const spin=freshMode?secondaryForRow(k,c.selected,selected):spinForRow(k,c.selected,selected);
+  row.cells[columns.length-2].textContent=freshMode?spinLabel(spin?.requiredSpin,'B','T',true):spinLabel(spin.windSpin,'T','B',true);
+  row.cells[columns.length-1].textContent=spinLabel(freshMode?spin?.recommendedSidespin:spin.side,'L','R',true);
  }
  const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
- renderSpin(c.selected,spinForRow(s.key,c.selected,r));
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
- const freshMode=!!s.settings.freshMode;
  $('baselineMode').value=freshMode?'fresh':challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
  $('elevationControl').hidden=$('quick').hidden=freshMode;
  $('freshElevationControl').hidden=$('freshElevationButtons').hidden=!freshMode;
  $('freshElevation').value=s.freshElevation??0;
  $('freshElevationValue').textContent=fmt(s.freshElevation??0)+'%';
  $('freshBreakdown').hidden=$('secondaryCurl').hidden=!freshMode;
- if(freshMode)renderSecondaryCurl(c.selected,r);
+ $('legacySpin').hidden=freshMode;
+ if(freshMode)renderSecondaryWind(c.selected,r,secondaryForRow(s.key,c.selected,r));
+ else renderSpin(c.selected,spinForRow(s.key,c.selected,r));
  $('standardDetails').hidden=freshMode;
  $('accuracy').max=Math.max(challenge?100:120,Math.ceil(c.accuracy),Math.ceil(effectiveStat(equipment(),s.key,slot(),'accuracy',false)));
  const ringOffset=slot().ringOffset;
@@ -427,17 +481,22 @@ function settings(p=structuredClone(s.settings)){
  carryCoefficient.max=100;
  carryCoefficient.step=1;
  carryCoefficient.required=true;
- const curlSettings=p.secondaryCurl??secondaryCurlDefaults;
- const curlFields=[
-  ['rolloutPercent','Fresh curl total rollout · %',0,100,1],
-  ['bouncePercent','Fresh curl first bounce allocation · % of rollout',0,100,5],
-  ['yardsPerUnit','Fresh curl conversion · yd per unit',.1,3,.05]
- ].map(([key,label,min,max,step])=>{
-  const input=field(label,'number',curlSettings[key]);
+ const curlSettings={...secondaryCurlDefaults,...p.secondaryCurl};
+ const curlLabels={
+  rolloutPercent:'Fresh total rollout · %',
+  bouncePercent:'Fresh first bounce allocation · % of rollout',
+  forwardVelocityFactor:'Fresh forward velocity factor',
+  topspinConversion:'Fresh topspin · rings per bar',
+  backspinConversion:'Fresh backspin · rings per bar',
+  sidespinConversion:'Fresh sidespin · rings per bar',
+  yardsPerUnit:'Fresh curl conversion · yd per unit'
+ };
+ const curlFields=Object.entries(secondaryCalibration).map(([key,[,min,max,step]])=>{
+  const input=field(curlLabels[key],'number',curlSettings[key]);
   Object.assign(input,{min,max,step,required:true});
   return [key,input];
  });
- btn(fields,'Reset Fresh curl settings',()=>{
+ btn(fields,'Reset Fresh spin and curl settings',()=>{
   for(const [key,input] of curlFields)input.value=secondaryCurlDefaults[key];
  });
  const lateralElevation=field('Carry & Drift lateral elevation sensitivity · 0–1','number',p.lateralElevationSensitivity??1);
