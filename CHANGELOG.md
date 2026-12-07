@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.34
+
+Limit Fresh 4’s iterative wind correction to headwinds with net carry loss. Use Fresh 2 pulls for tailwinds and crosswinds.
+
 ## V1.4.33
 
 Add Fresh 4 with wind and elevation recalculated at the solved target distance.

@@ -365,7 +365,7 @@ function render(){
  if(freshMode){
   const breakdown=[
    ['Aiming distance',c.selected,' yd'],
-   ...(s.settings.freshRecalculateWind?[
+   ...(r.solvedDistance!=null?[
     ['Adjusted aim along shot line',r.adjustedAim,' yd'],
     ['Solved distance from tee',r.solvedDistance,' yd']
    ]:[]),

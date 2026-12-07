@@ -185,8 +185,9 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  // solution when possible, otherwise approach it from the original aim.
  const fresh2Inputs={accuracy,wind,angle,sensitivity,reference,intercept,coefficient,category,
   fresh:true,freshLinearWind:true,geometricCarryCoefficient,longIronModel};
+ const solveHeadwind=recalculate&&wind>0&&alongWind<0&&longitudinal<0&&distance>0;
  let solvedDistance=distance;
- if(recalculate&&distance>0){
+ if(solveHeadwind){
   let lower=0,upper=Infinity,converged=false;
   for(let i=0;i<256;i++){
    const candidate=calculate({...fresh2Inputs,distance:solvedDistance,freshElevation,elevation:0,dynamic:false});
@@ -295,7 +296,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   incrementalRings:flatDynamicRings===null||singleRings===null?null:singleRings-flatDynamicRings,combinedLateral:lateral,combinedLongitudinal:longitudinal,combinedRings:q,
   ...(linearFresh?{flatPullBearing,flatMagnitude}:{}),
   ...(proportional?{carryRatio,adjustedAim:distance/carryFactor}:{}),
-  ...(recalculate?{adjustedAim:distance-longitudinal*start,solvedDistance}:{}),originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
+  ...(solveHeadwind?{adjustedAim:distance-longitudinal*start,solvedDistance}:{}),originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
  } : {};
  const result={singleRings,singleBearing,...freshDetails,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinal*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-(flatPullBearing===null?angle:flatPullBearing-180))-180:null,start,end:anchoredDriver?widthAt(distance*end):start*end,multiplier,divisor};
