@@ -321,6 +321,7 @@ function render(){
  $('baselineMode').value=freshMode?(s.settings.freshRecalculateWind?'fresh4':s.settings.freshProportionalAim?'fresh3':s.settings.freshLinearWind?'fresh2':'fresh'):challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
  $('elevationControl').hidden=$('quick').hidden=freshMode;
  $('freshElevationControl').hidden=$('freshElevationButtons').hidden=!freshMode;
+ $('freshElevationLabel').textContent=s.settings.freshRecalculateWind?'Geometric / wind elevation':'Geometric / hang-time elevation';
  $('freshElevation').value=s.freshElevation??0;
  $('freshElevationValue').textContent=(s.freshElevation??0)+'%';
  $('freshBreakdown').hidden=$('secondaryCurl').hidden=!freshMode;
@@ -379,7 +380,9 @@ function render(){
     ['Flat pull after angle split',r.flatMagnitude,' rings']
    ]:[['Flat baseline before dynamic sizing',r.baseline,' rings']]),
    ['Flat baseline after dynamic sizing',r.flatDynamicRings,' rings'],['Elevation',s.freshElevation??0,'%'],
-   ['Hang-time multiplier',r.hangTimeMultiplier,'×',4],
+   ...(s.settings.freshRecalculateWind?
+    [['Effective wind after elevation',r.effectiveWind,' mph']]:
+    [['Hang-time multiplier',r.hangTimeMultiplier,'×',4]]),
    ['Geometric carry coefficient',s.settings.geometricCarryPercent??100,'%'],
    ['Theoretical geometric carry',r.theoreticalCarryYards,' yd'],
    ['Applied geometric carry',r.appliedCarryYards,' yd'],['Geometric carry',r.geometricCarryRings,' rings'],

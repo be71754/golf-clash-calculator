@@ -713,12 +713,13 @@ test('Fresh 4 re-evaluates wind before applying geometric elevation',()=>{
   const shot={category:'drivers',reference,intercept,coefficient,distance:235,
    wind:16.6,accuracy:100,fresh:true,freshLinearWind:true,angle,freshElevation};
   const result=run({...shot,freshRecalculateWind:true,dynamic:true});
-  const trig=run({...shot,freshLinearWind:false,freshUnblendedElevation:true,dynamic:true});
+  const trig=run({...shot,wind:result.effectiveWind/(1+freshElevation),freshLinearWind:false,freshUnblendedElevation:true,dynamic:true});
   if(angle<=90||angle>=270){
-   assert.deepEqual(result,trig);
+   near(result.singleRings,trig.singleRings);
+   near(result.singleBearing,trig.singleBearing);
    continue;
   }
-  const atAim=run({...shot,freshLinearWind:false,geometricCarryCoefficient:0,distance:result.solvedDistance});
+  const atAim=run({...shot,wind:result.effectiveWind,freshElevation:0,freshLinearWind:false,geometricCarryCoefficient:0,distance:result.solvedDistance});
   const windOnlyAim=result.adjustedAim+result.appliedCarryYards;
   near(windOnlyAim+atAim.combinedLongitudinal*atAim.start,235,.00001);
   const targetSide=-result.combinedLateral*result.start;
@@ -732,7 +733,7 @@ test('Fresh 4 re-evaluates wind before applying geometric elevation',()=>{
 test('Fresh elevation accepts both 50% endpoints and half-point values',()=>{
  for(const freshElevation of [-.5,-.495,.495,.5]){
   const r=run({...freshWood,freshRecalculateWind:true,freshElevation,wind:0,dynamic:true});
-  near(r.hangTimeMultiplier,1+freshElevation);
+  near(r.effectiveWind,0);
   near(r.theoreticalCarryYards,180*freshElevation);
  }
  for(const freshElevation of [-.505,.505])
@@ -752,4 +753,21 @@ test('Fresh 4 keeps geometric carry symmetric across a crosswind',()=>{
  assert.ok(head.solvedDistance>shot.distance);
  assert.equal(tail.solvedDistance,undefined);
  assert.notEqual(run({...shot,angle:258.75,freshRecalculateWind:false}).headwindElevationCorrection,0);
+});
+
+test('Fresh 4 adds elevation points to nonzero wind before trig and solving',()=>{
+ const shot={...freshWood,distance:170,wind:19,freshElevation:.03,freshRecalculateWind:true,dynamic:true};
+ const head=run({...shot,angle:258.75});
+ const tail=run({...shot,angle:281.25});
+ near(head.effectiveWind,22);
+ near(tail.effectiveWind,22);
+ near(head.appliedCarryYards,5.1);
+ near(head.headwindLossYards,5.16967578);
+ near(head.singleRings,22.02347851);
+ near(tail.singleRings,22.62185821);
+ const uphill=run({...shot,angle:180,wind:1,freshElevation:-.03});
+ near(uphill.effectiveWind,0);
+ near(uphill.adjustedWindRings,0);
+ assert.equal(uphill.solvedDistance,undefined);
+ near(run({...shot,wind:0,angle:180}).effectiveWind,0);
 });

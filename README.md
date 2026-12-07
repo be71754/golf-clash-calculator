@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.38
+# Fairway Wind · V1.4.39
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -28,11 +28,11 @@ Fresh 3 uses Fresh 2’s linear split and elevation model. It divides the desire
 
 ### Fresh 4 · Trig + headwind solver
 
-Fresh 4 uses Fresh’s sine and cosine wind split. For any headwind component, it solves the wind-only correction by recalculating wind and ring width at each candidate distance. Elevation still affects the wind through hang time. The full calibrated geometric carry is calculated at the original aim and combined with the solved wind effect afterward. The existing dynamic ring sizing converts that combined correction into the final pull. Secondary spin and curl use the original aim. Extreme inputs can have no converging solution.
+Fresh 4 uses Fresh’s sine and cosine wind split. For any headwind component, it solves the wind-only correction by recalculating wind and ring width at each candidate distance. Each half-point of elevation adds or subtracts 0.5 mph from nonzero wind before the trig split. Effective wind has a floor of zero, and calm air stays calm. This replaces the hang-time multiplier in Fresh 4. The full calibrated geometric carry is calculated at the original aim and combined with the solved wind effect afterward. The existing dynamic ring sizing converts that combined correction into the final pull. Secondary spin and curl use the original aim. Extreme inputs can have no converging solution.
 
 ### Experimental secondary wind, spin and curl
 
-Fresh corrects the first landing with its primary pull, then estimates the spin and curl needed for the rest of the shot. Let R be the existing wind-only rings after Fresh's primary hang-time adjustment, S the ring width at the aim point in yards per ring, θ the original wind angle, and D the actual aiming yards. Primary lateral displacement is X = R × S × sin(θ) and longitudinal displacement is Y = R × S × cos(θ). Fresh 2 uses its signed linear shares in place of the sine and cosine. Tailwind and rightward wind are positive. The secondary model uses neither independent geometric carry nor the dynamically integrated pull.
+Fresh corrects the first landing with its primary pull, then estimates the spin and curl needed for the rest of the shot. Let R be the existing wind-only rings after the selected Fresh model's wind adjustment, S the ring width at the aim point in yards per ring, θ the original wind angle, and D the actual aiming yards. Primary lateral displacement is X = R × S × sin(θ) and longitudinal displacement is Y = R × S × cos(θ). Fresh 2 uses its signed linear shares in place of the sine and cosine. Tailwind and rightward wind are positive. The secondary model uses neither independent geometric carry nor the dynamically integrated pull.
 
 Let p be the rollout fraction, b the first-bounce allocation, and f the forward velocity factor. Baseline rollout is D × p, the first-to-second landing segment is D × p × b, and the remaining distance is D × p × (1 − b). Starting defaults are 30% rollout, 60% first-bounce allocation, and 1.00 for forward velocity, giving 18% of carry before the second landing and 12% afterward.
 
@@ -51,7 +51,7 @@ First calculate the flat baseline using the club, ball, actual aiming distance a
 
 For a moving headwind in Fresh through Fresh 3, the model adds an empirical longitudinal adjustment before sizing the rings. Let H be the magnitude of the headwind share, given by the absolute cosine in Fresh and the linear share in Fresh 2. Let t be the angular distance into the headwind half of the compass divided by 22.5°, capped at 1. Blend from geometric carry G to −G × H using t²(3 − 2t). For uphill shots, cap the headwind-aligned offset at the magnitude of the adjusted longitudinal wind so the full headwind correction cannot reverse it. The breakdown shows the signed difference between the blended offset and G. Tailwind, direct crosswind and calm shots use G directly. This preserves continuity across the crosswind boundary for nonzero winds, but inside the transition band the preserved crosswind behavior can dominate. The ring count need not move monotonically with angle there, and the calm-air rule is a separate case. The 22.5° blend is an experimental choice.
 
-Recorded wood shots went from 3.60 to 3.74 seconds at 135 yards (+3.89%, theoretical carry +5.250 yards) and from 4.37 to 4.53 seconds at 179 yards (+3.66%, +6.554 yards). The model treats that hang-time change as linear in both wind exposure and theoretical carry and applies the same relationship to every club. The game’s built-in carry compensation and the relationship outside these wood examples still need gameplay validation.
+Recorded wood shots went from 3.60 to 3.74 seconds at 135 yards (+3.89%, theoretical carry +5.250 yards) and from 4.37 to 4.53 seconds at 179 yards (+3.66%, +6.554 yards). Fresh through Fresh 3 treat that hang-time change as linear in both wind exposure and theoretical carry and applies the same relationship to every club. The game’s built-in carry compensation and the relationship outside these wood examples still need gameplay validation.
 
 ## Carry & Drift
 

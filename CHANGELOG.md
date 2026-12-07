@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.39
+
+In Fresh 4, adjust effective wind by 0.5 mph per half-point of elevation. Keep geometric carry and dynamic ring sizing.
+
 ## V1.4.38
 
 Solve Fresh 4 headwind before applying geometric elevation carry.

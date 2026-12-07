@@ -117,14 +117,15 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const divisor=10*k/referenceWidthRate;
  const multiplier=fullBaseline && distance>0 ? 1 : distance/windReference;
  const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier;
- const hangTimeMultiplier=fresh ? 1+freshElevation : 1;
- const adjustedWindRings=baseline*hangTimeMultiplier;
+ const recalculate=fresh&&freshRecalculateWind;
+ const hangTimeMultiplier=fresh&&!recalculate ? 1+freshElevation : 1;
+ const effectiveWind=recalculate&&wind>0 ? Math.max(0,wind+freshElevation*100) : wind;
+ const adjustedWindRings=recalculate ? effectiveWind/divisor*multiplier : baseline*hangTimeMultiplier;
  const theoreticalCarryYards=fresh ? distance*freshElevation : 0;
  const appliedCarryYards=theoreticalCarryYards*geometricCarryCoefficient;
  const geometricCarryRings=fresh&&start>0 ? appliedCarryYards/start : 0;
  let headwindElevationCorrection=0;
  const heading=normalize(angle), theta=heading*Math.PI/180;
- const recalculate=fresh&&freshRecalculateWind;
  const proportional=fresh&&freshProportionalAim&&!recalculate;
  const linearFresh=fresh&&!recalculate&&(freshLinearWind||proportional);
  const [crosswind,alongWind]=linearFresh?linearWindWeights(heading):[
@@ -187,12 +188,12 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  // the original aim. Elevation still influences wind through hang time.
  const freshInputs={accuracy,wind,angle,sensitivity,reference,intercept,coefficient,category,
   fresh:true,geometricCarryCoefficient,longIronModel};
- const solveHeadwind=recalculate&&wind>0&&alongWind<0&&distance>0;
+ const solveHeadwind=recalculate&&effectiveWind>0&&alongWind<0&&distance>0;
  let solvedDistance=distance;
  if(solveHeadwind){
   let lower=0,upper=Infinity,converged=false;
   for(let i=0;i<256;i++){
-   const candidate=calculate({...freshInputs,distance:solvedDistance,geometricCarryCoefficient:0,freshElevation,elevation:0,dynamic:false});
+   const candidate=calculate({...freshInputs,distance:solvedDistance,wind:effectiveWind,geometricCarryCoefficient:0,elevation:0,dynamic:false});
    if(candidate.error)break;
    const sideYards=candidate.combinedLateral*candidate.start;
    const carryYards=candidate.combinedLongitudinal*candidate.start;
@@ -293,11 +294,12 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  }
  const freshDetails=fresh ? {
   distance,freshElevation,hangTimeMultiplier,geometricCarryCoefficient,theoreticalCarryYards,
-  appliedCarryYards,geometricCarryRings,extraWindRings:baseline*freshElevation,
+  appliedCarryYards,geometricCarryRings,extraWindRings:recalculate?adjustedWindRings-baseline:baseline*freshElevation,
   adjustedWindRings,headwindElevationCorrection,flatDynamicRings,
   incrementalRings:flatDynamicRings===null||singleRings===null?null:singleRings-flatDynamicRings,combinedLateral:lateral,combinedLongitudinal:longitudinal,combinedRings:q,
   ...(linearFresh?{flatPullBearing,flatMagnitude}:{}),
   ...(proportional?{carryRatio,adjustedAim:distance/carryFactor}:{}),
+  ...(recalculate?{effectiveWind}:{}),
   ...(solveHeadwind?{adjustedAim:distance-longitudinal*start,solvedDistance,
    headwindLossYards:(geometricCarryRings-longitudinal)*start}:{}),originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
  } : {};
