@@ -260,6 +260,14 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  page.reload();page.wait_for_selector('#rows tr')
  assert mode.input_value()=='fresh2'
+ fresh2_pull=page.locator('#singleMove').inner_text()
+ fresh2_curl=curl.inner_text()
+ mode.select_option('fresh3')
+ assert page.locator('#singleMove').inner_text()!=fresh2_pull
+ assert curl.inner_text()==fresh2_curl
+ assert 'Adjusted aim along shot line' in page.locator('#freshMetrics').text_content()
+ page.reload();page.wait_for_selector('#rows tr')
+ assert mode.input_value()=='fresh3'
  mode.select_option('fresh')
  assert page.locator('#singleMove').inner_text()==original_pull
  assert page.locator('#requiredSpin').inner_text()==original_spin

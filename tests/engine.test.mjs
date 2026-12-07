@@ -688,3 +688,20 @@ test('Fresh 2 uses its flat linear vector for the elevation and dynamic pull com
   near(run({...shot,freshLinearWind:true}).singleRings,run(shot).singleRings);
  }
 });
+
+test('Fresh 3 solves for first-bounce aim and counts the resulting rings',()=>{
+ for(const angle of [0,45,90,135,180,225,270,315])
+ for(const freshElevation of [-.03,0,.03])
+ for(const dynamic of [false,true]){
+  const shot={...freshWood,angle,freshElevation,dynamic,freshLinearWind:true};
+  const fresh2=run(shot),fresh3=run({...shot,freshProportionalAim:true});
+  const factor=1+fresh2.combinedLongitudinal*fresh2.start/shot.distance;
+  near(fresh3.adjustedAim*factor,shot.distance);
+  near(fresh3.combinedLateral*fresh3.start+fresh2.combinedLateral*fresh2.start/factor*-1,0);
+  near(shot.distance-fresh3.combinedLongitudinal*fresh3.start,fresh3.adjustedAim);
+  near(fresh3.flatDynamicRings,run({...shot,freshElevation:0,freshProportionalAim:true}).singleRings);
+  if(angle===180)assert.ok(fresh3.singleRings>fresh2.singleRings);
+  if(angle===0)assert.ok(fresh3.singleRings<fresh2.singleRings);
+ }
+ assert.match(run({...freshWood,wind:1000,angle:180,freshProportionalAim:true}).error,/No proportional aim/);
+});

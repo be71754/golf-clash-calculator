@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.31
+# Fairway Wind · V1.4.32
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -21,6 +21,10 @@ Fresh uses the full distance chart and a baseline of 1 ring per MPH at 100 accur
 ### Fresh 2 · Linear wind
 
 Select **Fresh 2 · Linear wind** under Baseline model. The wind shares change linearly between the compass axes. At 22.5° the split is 75% tailwind and 25% crosswind. At 45° it is 50% each, giving a combined wind-only pull of about 70.7% of the pre-split magnitude before dynamic ring sizing. Cardinal directions stay at 100% on their own axis. The same shares feed the primary pull and secondary spin and curl, including the headwind share in the elevation blend. The normal-pull arrow uses the flat linear vector, which can point at a different angle from the recorded wind. Both Fresh modes share the same club, elevation and secondary correction settings.
+
+### Fresh 3 · Proportional aim
+
+Fresh 3 uses Fresh 2’s linear split and elevation model. It divides the desired landing distance by one plus the net carry fraction, using the net longitudinal displacement in yards divided by the original aiming yards. It also scales lateral displacement by the same aim ratio and counts rings along the move from the original target. Headwinds increase the size of the pull and tailwinds decrease it under the proportional model. A net carry loss of 100% or more has no finite positive solution. Spin and curl retain Fresh 2’s secondary model at the original aiming distance.
 
 ### Experimental secondary wind, spin and curl
 

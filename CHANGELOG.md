@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.32
+
+Add Fresh 3 with proportional aim and dynamic ring counting based on Fresh 2.
+
 ## V1.4.31
 
 Use one ring per curl unit in Fresh and Fresh 2. Retain one ring per top/backspin bar and two rings per sidespin bar.
