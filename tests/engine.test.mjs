@@ -713,12 +713,12 @@ test('Fresh 4 re-evaluates wind and elevation at the solved radial distance',()=
   const shot={category:'drivers',reference,intercept,coefficient,distance:235,
    wind:16.6,accuracy:100,fresh:true,freshLinearWind:true,angle,freshElevation};
   const result=run({...shot,freshRecalculateWind:true,dynamic:true});
-  const trig=run({...shot,freshLinearWind:false,dynamic:true});
+  const trig=run({...shot,freshLinearWind:false,freshUnblendedElevation:true,dynamic:true});
   if(angle<=90||angle>=270){
    assert.deepEqual(result,trig);
    continue;
   }
-  const atAim=run({...shot,freshLinearWind:false,distance:result.solvedDistance});
+  const atAim=run({...shot,freshLinearWind:false,freshUnblendedElevation:true,distance:result.solvedDistance});
   near(result.adjustedAim+atAim.combinedLongitudinal*atAim.start,235,.00001);
   const targetSide=-result.combinedLateral*result.start;
   near(targetSide+atAim.combinedLateral*atAim.start,0,.00001);
@@ -736,4 +736,19 @@ test('Fresh elevation accepts both 50% endpoints and half-point values',()=>{
  }
  for(const freshElevation of [-.505,.505])
   assert.equal(run({...freshWood,freshElevation}).error,'Check Fresh elevation settings');
+});
+
+test('Fresh 4 keeps geometric carry symmetric across a crosswind',()=>{
+ const shot={...freshWood,distance:170,wind:19,freshElevation:.06,freshRecalculateWind:true,dynamic:true};
+ const head=run({...shot,angle:258.75});
+ const tail=run({...shot,angle:281.25});
+ near(head.appliedCarryYards,10.2);
+ near(tail.appliedCarryYards,10.2);
+ near(head.headwindElevationCorrection,0);
+ near(tail.headwindElevationCorrection,0);
+ near(head.combinedLateral,tail.combinedLateral);
+ near((head.combinedLongitudinal+tail.combinedLongitudinal)*head.start/2,10.2);
+ assert.ok(head.longPull<0&&tail.longPull<head.longPull);
+ assert.equal(head.solvedDistance,undefined);
+ assert.notEqual(run({...shot,angle:258.75,freshRecalculateWind:false}).headwindElevationCorrection,0);
 });

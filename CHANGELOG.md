@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.37
+
+Remove the directional elevation blend from Fresh 4 and its headwind solver.
+
 ## V1.4.36
 
 Expand Fresh elevation to −50% through +50% in half-point steps.

@@ -83,7 +83,7 @@ function driverPathScale(widthAt,distance,start,side,back,fromSide=0,fromBack=0)
 
 export const maxFreshElevationPercent=50;
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshElevation=0, geometricCarryCoefficient=1, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
   fullBaseline=false;
@@ -158,7 +158,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  let longitudinal=carryDrift ? longitudinalWind*(1+elevation) : longitudinalWind;
  if(fresh&&freshElevation!==0){
   let elevationOffset=geometricCarryRings;
-  if(baseline>0&&alongWind<0){
+  if(!recalculate&&!freshUnblendedElevation&&baseline>0&&alongWind<0){
    // Retain the crosswind endpoint, then blend into a headwind-aligned adjustment.
    const degreesIntoHeadwind=Math.min(heading-90,270-heading);
    const t=Math.min(1,degreesIntoHeadwind/22.5);
@@ -192,7 +192,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  if(solveHeadwind){
   let lower=0,upper=Infinity,converged=false;
   for(let i=0;i<256;i++){
-   const candidate=calculate({...freshInputs,distance:solvedDistance,freshElevation,elevation:0,dynamic:false});
+   const candidate=calculate({...freshInputs,distance:solvedDistance,freshUnblendedElevation:true,freshElevation,elevation:0,dynamic:false});
    if(candidate.error)break;
    const sideYards=candidate.combinedLateral*candidate.start;
    const carryYards=candidate.combinedLongitudinal*candidate.start;
