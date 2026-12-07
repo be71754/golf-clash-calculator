@@ -367,7 +367,8 @@ function render(){
    ['Aiming distance',c.selected,' yd'],
    ...(r.solvedDistance!=null?[
     ['Adjusted aim along shot line',r.adjustedAim,' yd'],
-    ['Solved distance from tee',r.solvedDistance,' yd']
+    ['Wind-only solved distance from tee',r.solvedDistance,' yd'],
+    ['Solved headwind carry loss',r.headwindLossYards,' yd']
    ]:[]),
    ...(s.settings.freshProportionalAim?[
     ['Net carry change',r.carryRatio==null?null:r.carryRatio*100,'%'],

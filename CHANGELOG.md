@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.38
+
+Solve Fresh 4 headwind before applying geometric elevation carry.
+
 ## V1.4.37
 
 Remove the directional elevation blend from Fresh 4 and its headwind solver.

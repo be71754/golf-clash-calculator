@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.37
+# Fairway Wind · V1.4.38
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -28,7 +28,7 @@ Fresh 3 uses Fresh 2’s linear split and elevation model. It divides the desire
 
 ### Fresh 4 · Trig + headwind solver
 
-Fresh 4 uses Fresh’s sine and cosine wind split for all directions, including secondary spin and curl. Fresh 4 applies the full calibrated geometric elevation term at every wind angle. When a headwind produces a net carry loss, the solver recalculates wind, unblended elevation, and ring width at each candidate distance from the tee. It solves for the target whose estimated first bounce returns to the original aim in both axes. The pull is counted using the existing dynamic ring sizing along that path. The model uses the original aim for secondary spin and curl, as in Fresh. Extreme inputs can have no converging solution.
+Fresh 4 uses Fresh’s sine and cosine wind split. For any headwind component, it solves the wind-only correction by recalculating wind and ring width at each candidate distance. Elevation still affects the wind through hang time. The full calibrated geometric carry is calculated at the original aim and combined with the solved wind effect afterward. The existing dynamic ring sizing converts that combined correction into the final pull. Secondary spin and curl use the original aim. Extreme inputs can have no converging solution.
 
 ### Experimental secondary wind, spin and curl
 

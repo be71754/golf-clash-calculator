@@ -706,7 +706,7 @@ test('Fresh 3 solves for first-bounce aim and counts the resulting rings',()=>{
  assert.match(run({...freshWood,wind:1000,angle:180,freshProportionalAim:true}).error,/No proportional aim/);
 });
 
-test('Fresh 4 re-evaluates wind and elevation at the solved radial distance',()=>{
+test('Fresh 4 re-evaluates wind before applying geometric elevation',()=>{
  const [,,reference,intercept,coefficient]=categories.drivers;
  for(const angle of [0,45,90,135,180,225,270,315])
  for(const freshElevation of [-.03,0,.03]){
@@ -718,11 +718,12 @@ test('Fresh 4 re-evaluates wind and elevation at the solved radial distance',()=
    assert.deepEqual(result,trig);
    continue;
   }
-  const atAim=run({...shot,freshLinearWind:false,freshUnblendedElevation:true,distance:result.solvedDistance});
-  near(result.adjustedAim+atAim.combinedLongitudinal*atAim.start,235,.00001);
+  const atAim=run({...shot,freshLinearWind:false,geometricCarryCoefficient:0,distance:result.solvedDistance});
+  const windOnlyAim=result.adjustedAim+result.appliedCarryYards;
+  near(windOnlyAim+atAim.combinedLongitudinal*atAim.start,235,.00001);
   const targetSide=-result.combinedLateral*result.start;
   near(targetSide+atAim.combinedLateral*atAim.start,0,.00001);
-  near(Math.hypot(targetSide,result.adjustedAim),result.solvedDistance,.00001);
+  near(Math.hypot(targetSide,windOnlyAim),result.solvedDistance,.00001);
   assert.ok(result.singleRings>trig.singleRings);
  }
  assert.match(run({...freshWood,wind:1000,angle:180,freshRecalculateWind:true}).error,/No converging aim/);
@@ -746,9 +747,9 @@ test('Fresh 4 keeps geometric carry symmetric across a crosswind',()=>{
  near(tail.appliedCarryYards,10.2);
  near(head.headwindElevationCorrection,0);
  near(tail.headwindElevationCorrection,0);
- near(head.combinedLateral,tail.combinedLateral);
- near((head.combinedLongitudinal+tail.combinedLongitudinal)*head.start/2,10.2);
+ near(head.combinedLongitudinal*head.start+head.headwindLossYards,10.2);
  assert.ok(head.longPull<0&&tail.longPull<head.longPull);
- assert.equal(head.solvedDistance,undefined);
+ assert.ok(head.solvedDistance>shot.distance);
+ assert.equal(tail.solvedDistance,undefined);
  assert.notEqual(run({...shot,angle:258.75,freshRecalculateWind:false}).headwindElevationCorrection,0);
 });
