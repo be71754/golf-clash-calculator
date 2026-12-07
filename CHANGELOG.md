@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.41
+
+Apply the 25% recovery lie penalty directly to wind rings and retain the wider physical rings.
+
 ## V1.4.40
 
 Use club-specific recovery wind calculations and widen physical rough iron and sand wedge rings by 25% in Fresh modes.

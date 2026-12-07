@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.40
+# Fairway Wind · V1.4.41
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -16,7 +16,7 @@ Driver, wood, long iron, short iron and wedge use the supplied v28 workbook’s 
 
 ## Fresh
 
-Fresh uses the full distance chart and a baseline of 1 ring per MPH at 100 accuracy and the P0 category reference distance. The distance factor is actual aiming yards divided by reference yards. Power-ball bonuses raise slider and chart distances. Entered yards are used directly. Accuracy scales the pull by the ratio of the 100-accuracy ring width to the equipped club’s ring width at the same distance. Rough irons and sand wedges use their own reference distances and ring curves. Their physical ring widths are 25% larger than the unpenalized curve in all Fresh modes, including ring offsets and dynamic pulls. A 10-ring displacement on the unpenalized scale is 8 rings at the same aim before resizing. Fresh counts changing ring widths along the pull when Dynamic ring sizes is enabled.
+Fresh uses the full distance chart and a baseline of 1 ring per MPH at 100 accuracy and the P0 category reference distance. The distance factor is actual aiming yards divided by reference yards. Power-ball bonuses raise slider and chart distances. Entered yards are used directly. Accuracy scales the pull by the ratio of the 100-accuracy ring width to the equipped club’s unpenalized ring width at the same distance. Rough irons and sand wedges use their own reference distances and ring curves. Their physical ring widths are 25% larger than the unpenalized curve in all Fresh modes, including ring offsets and dynamic pulls. Apply a single 0.75 multiplier to the otherwise unpenalized wind ring count before dynamic resizing. A 10-ring wind baseline becomes 7.5 rings. Physical ring widths still govern the subsequent yardage conversion, geometric carry, and resizing. Fresh counts changing ring widths along the pull when Dynamic ring sizes is enabled.
 
 ### Fresh 2 · Linear wind
 

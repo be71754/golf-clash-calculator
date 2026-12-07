@@ -106,18 +106,22 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   return fail('Check Carry & Drift calibration');
  const anchoredDriver=category==='drivers'&&intercept===driverIntercept&&coefficient===driverCoefficient;
  const widthAt=yards=>driverWidth(yards,accuracy);
- const ringRate=(intercept-coefficient*accuracy)/10*lieRingScale(category,fresh);
+ const nominalRingRate=(intercept-coefficient*accuracy)/10;
+ const ringRate=nominalRingRate*lieRingScale(category,fresh);
  const start=anchoredDriver?widthAt(distance):ringRate*distance;
  const k=anchoredDriver&&distance>0?start/distance:ringRate;
  if(k<=0)return fail('Accuracy exceeds ring model');
  const referenceWidthRate=anchoredDriver&&distance>0?10*driverWidth(distance,100)/distance:intercept-100*coefficient;
- const divisor=10*k/referenceWidthRate;
+ const accuracyRingRate=anchoredDriver?k:nominalRingRate;
+ const divisor=10*accuracyRingRate/referenceWidthRate;
+ // The lie reduces the wind ring count independently of physical ring width.
+ const windRingScale=fresh&&isRecoveryClub(category)?0.75:1;
  const multiplier=fullBaseline && distance>0 ? 1 : distance/reference;
- const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier;
+ const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier*windRingScale;
  const recalculate=fresh&&freshRecalculateWind;
  const hangTimeMultiplier=fresh&&!recalculate ? 1+freshElevation : 1;
  const effectiveWind=recalculate&&wind>0 ? Math.max(0,wind+freshElevation*100) : wind;
- const adjustedWindRings=recalculate ? effectiveWind/divisor*multiplier : baseline*hangTimeMultiplier;
+ const adjustedWindRings=recalculate ? effectiveWind/divisor*multiplier*windRingScale : baseline*hangTimeMultiplier;
  const theoreticalCarryYards=fresh ? distance*freshElevation : 0;
  const appliedCarryYards=theoreticalCarryYards*geometricCarryCoefficient;
  const geometricCarryRings=fresh&&start>0 ? appliedCarryYards/start : 0;
