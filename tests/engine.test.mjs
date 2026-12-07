@@ -705,3 +705,22 @@ test('Fresh 3 solves for first-bounce aim and counts the resulting rings',()=>{
  }
  assert.match(run({...freshWood,wind:1000,angle:180,freshProportionalAim:true}).error,/No proportional aim/);
 });
+
+test('Fresh 4 re-evaluates wind and elevation at the solved radial distance',()=>{
+ const [,,reference,intercept,coefficient]=categories.drivers;
+ for(const angle of [0,45,90,135,180,225,270,315])
+ for(const freshElevation of [-.03,0,.03]){
+  const shot={category:'drivers',reference,intercept,coefficient,distance:235,
+   wind:16.6,accuracy:100,fresh:true,freshLinearWind:true,angle,freshElevation};
+  const result=run({...shot,freshRecalculateWind:true,dynamic:true});
+  const atAim=run({...shot,distance:result.solvedDistance});
+  near(result.adjustedAim+atAim.combinedLongitudinal*atAim.start,235,.00001);
+  const targetSide=-result.combinedLateral*result.start;
+  near(targetSide+atAim.combinedLateral*atAim.start,0,.00001);
+  near(Math.hypot(targetSide,result.adjustedAim),result.solvedDistance,.00001);
+  const fresh2=run({...shot,dynamic:true});
+  if(angle===180)assert.ok(result.singleRings>fresh2.singleRings);
+  if(angle===0)assert.ok(result.singleRings<fresh2.singleRings);
+ }
+ assert.match(run({...freshWood,wind:1000,angle:180,freshRecalculateWind:true}).error,/No converging aim/);
+});

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.33
+
+Add Fresh 4 with wind and elevation recalculated at the solved target distance.
+
 ## V1.4.32
 
 Add Fresh 3 with proportional aim and dynamic ring counting based on Fresh 2.

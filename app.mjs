@@ -42,6 +42,8 @@ function valid(s){
   (!p.freshLinearWind||p.freshMode===true)&&
   (p.freshProportionalAim===undefined||typeof p.freshProportionalAim==='boolean')&&
   (!p.freshProportionalAim||p.freshLinearWind===true)&&
+  (p.freshRecalculateWind===undefined||typeof p.freshRecalculateWind==='boolean')&&
+  (!p.freshRecalculateWind||(p.freshLinearWind===true&&!p.freshProportionalAim))&&
   (!p.freshMode||!(p.carryDriftMode||p.fullBaseline||p.challengeMode))&&
   (p.carryDriftMode===undefined||typeof p.carryDriftMode==='boolean')&&
   (p.carryDriftRates===undefined||(Array.isArray(p.carryDriftRates)&&p.carryDriftRates.length===3&&p.carryDriftRates.every(rate=>bounded(rate,0))))&&
@@ -146,7 +148,7 @@ function pullCell(cell,r,distance){
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
  const carryDrift=s.settings.carryDriftMode?(s.settings.carryDriftRates??carryDriftDefaults):undefined;
- return calculate({carryDrift,fresh:s.settings.freshMode,freshLinearWind:s.settings.freshLinearWind,freshProportionalAim:s.settings.freshProportionalAim,freshElevation:(s.freshElevation??0)/100,geometricCarryCoefficient:(s.settings.geometricCarryPercent??100)/100,longIronModel:s.settings.model.longirons,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ return calculate({carryDrift,fresh:s.settings.freshMode,freshLinearWind:s.settings.freshLinearWind,freshProportionalAim:s.settings.freshProportionalAim,freshRecalculateWind:s.settings.freshRecalculateWind,freshElevation:(s.freshElevation??0)/100,geometricCarryCoefficient:(s.settings.geometricCarryPercent??100)/100,longIronModel:s.settings.model.longirons,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -316,7 +318,7 @@ function render(){
  const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
- $('baselineMode').value=freshMode?(s.settings.freshProportionalAim?'fresh3':s.settings.freshLinearWind?'fresh2':'fresh'):challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
+ $('baselineMode').value=freshMode?(s.settings.freshRecalculateWind?'fresh4':s.settings.freshProportionalAim?'fresh3':s.settings.freshLinearWind?'fresh2':'fresh'):challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
  $('elevationControl').hidden=$('quick').hidden=freshMode;
  $('freshElevationControl').hidden=$('freshElevationButtons').hidden=!freshMode;
  $('freshElevation').value=s.freshElevation??0;
@@ -363,6 +365,10 @@ function render(){
  if(freshMode){
   const breakdown=[
    ['Aiming distance',c.selected,' yd'],
+   ...(s.settings.freshRecalculateWind?[
+    ['Adjusted aim along shot line',r.adjustedAim,' yd'],
+    ['Solved distance from tee',r.solvedDistance,' yd']
+   ]:[]),
    ...(s.settings.freshProportionalAim?[
     ['Net carry change',r.carryRatio==null?null:r.carryRatio*100,'%'],
     ['Adjusted aim along shot line',r.adjustedAim,' yd']
@@ -545,9 +551,10 @@ $('baselineMode').onchange=()=>{
  const mode=$('baselineMode').value;
  s.settings.fullBaseline=mode==='full'||mode==='challenge';
  s.settings.carryDriftMode=mode==='carryDrift';
- s.settings.freshMode=mode==='fresh'||mode==='fresh2'||mode==='fresh3';
- s.settings.freshLinearWind=mode==='fresh2'||mode==='fresh3';
+ s.settings.freshMode=mode==='fresh'||mode==='fresh2'||mode==='fresh3'||mode==='fresh4';
+ s.settings.freshLinearWind=mode==='fresh2'||mode==='fresh3'||mode==='fresh4';
  s.settings.freshProportionalAim=mode==='fresh3';
+ s.settings.freshRecalculateWind=mode==='fresh4';
  s.settings.challengeMode=mode==='challenge';
  update();
 };
