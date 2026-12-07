@@ -81,6 +81,8 @@ function driverPathScale(widthAt,distance,start,side,back,fromSide=0,fromBack=0)
  return sum/steps;
 }
 
+export const maxFreshElevationPercent=50;
+
 export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshElevation=0, geometricCarryCoefficient=1, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
@@ -89,7 +91,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   elevation=0;
  }else if(category==='longirons' && clubName==='The B52')mphPerRing=1;
  const fail = error => ({error});
- if(fresh&&(!Number.isFinite(freshElevation)||Math.abs(freshElevation)>.15||
+ if(fresh&&(!Number.isFinite(freshElevation)||Math.abs(freshElevation)>maxFreshElevationPercent/100||
   !Number.isFinite(geometricCarryCoefficient)||geometricCarryCoefficient<0||geometricCarryCoefficient>1))
   return fail('Check Fresh elevation settings');
  if (![accuracy,distance,wind,angle,elevation,sensitivity,reference,intercept,coefficient,mphPerRing].every(Number.isFinite) ||

@@ -163,7 +163,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert page.locator('#singleArrow').evaluate('(arrow) => arrow.style.transform')!='rotate(270deg)'
  assert page.locator('#unadjustedArrow').evaluate('(arrow) => arrow.style.transform')=='rotate(270deg)'
  page.locator('#freshElevationReset').click()
- assert [fresh_elevation.get_attribute(n) for n in ['min','max','step']]==['-15','15','0.5']
+ assert [fresh_elevation.get_attribute(n) for n in ['min','max','step']]==['-50','50','0.5']
+ fresh_elevation.press('End')
+ page.locator('#freshElevationUp').click()
+ assert fresh_elevation.input_value()=='50'
+ page.reload();page.wait_for_selector('#rows tr')
+ assert fresh_elevation.input_value()=='50'
+ fresh_elevation.press('ArrowLeft')
+ assert fresh_elevation.input_value()=='49.5'
+ fresh_elevation.press('Home')
+ page.locator('#freshElevationDown').click()
+ assert fresh_elevation.input_value()=='-50'
+ page.locator('#freshElevationReset').click()
  assert page.locator('#elevationControl').is_hidden()
  change('wind',0)
  page.locator('#freshElevationUp').click()

@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout,distanceFromRingOffset,secondaryWind,secondaryCurlDefaults,validSecondaryCurlSettings,secondaryCalibration,secondaryLateralMethods,secondarySpinLimits} from './engine.mjs';
+import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout,distanceFromRingOffset,secondaryWind,secondaryCurlDefaults,validSecondaryCurlSettings,secondaryCalibration,secondaryLateralMethods,secondarySpinLimits,maxFreshElevationPercent} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -27,7 +27,7 @@ function valid(s){
  try{
   const p=s.settings;
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
-  (s.freshElevation===undefined||integer(s.freshElevation*2,-30,30))&&
+  (s.freshElevation===undefined||integer(s.freshElevation*2,-2*maxFreshElevationPercent,2*maxFreshElevationPercent))&&
   (s.secondaryMethod===undefined||secondaryLateralMethods.includes(s.secondaryMethod))&&
   (s.appliedSpin==null||bounded(s.appliedSpin,-secondarySpinLimits.longitudinal,secondarySpinLimits.longitudinal))&&
   (s.appliedSide==null||bounded(s.appliedSide,-secondarySpinLimits.lateral,secondarySpinLimits.lateral))&&
@@ -322,7 +322,7 @@ function render(){
  $('elevationControl').hidden=$('quick').hidden=freshMode;
  $('freshElevationControl').hidden=$('freshElevationButtons').hidden=!freshMode;
  $('freshElevation').value=s.freshElevation??0;
- $('freshElevationValue').textContent=fmt(s.freshElevation??0)+'%';
+ $('freshElevationValue').textContent=(s.freshElevation??0)+'%';
  $('freshBreakdown').hidden=$('secondaryCurl').hidden=!freshMode;
  $('legacySpin').hidden=freshMode;
  if(freshMode)renderSecondaryWind(c.selected,r,secondaryForRow(s.key,c.selected,r));
@@ -543,7 +543,7 @@ $('freshElevation').oninput=()=>{
 };
 for(const [id,step] of [['freshElevationDown',-.5],['freshElevationUp',.5],['freshElevationReset',0]]){
  $(id).onclick=()=>{
-  s.freshElevation=step?Math.max(-15,Math.min(15,(s.freshElevation??0)+step)):0;
+  s.freshElevation=step?Math.max(-maxFreshElevationPercent,Math.min(maxFreshElevationPercent,(s.freshElevation??0)+step)):0;
   update();
  };
 }

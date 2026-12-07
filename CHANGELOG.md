@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.36
+
+Expand Fresh elevation to −50% through +50% in half-point steps.
+
 ## V1.4.35
 
 Use sine and cosine for Fresh 4’s primary and secondary wind split. Keep the headwind-only solver.

@@ -462,7 +462,7 @@ test('Fresh dynamically counts rings on the combined direction at actual aim and
  assert.equal(zero.singleRings,0);
  assert.equal(zero.geometricCarryRings,0);
  assert.ok(run({...wedge,distance:1,accuracy:10000}).error);
- assert.ok(run({...wedge,distance:1,freshElevation:.2}).error);
+ assert.ok(run({...wedge,distance:1,freshElevation:.505}).error);
 });
 
 test('Fresh headwind correction increases downhill dynamic pull and reduces uphill pull',()=>{
@@ -726,4 +726,14 @@ test('Fresh 4 re-evaluates wind and elevation at the solved radial distance',()=
   assert.ok(result.singleRings>trig.singleRings);
  }
  assert.match(run({...freshWood,wind:1000,angle:180,freshRecalculateWind:true}).error,/No converging aim/);
+});
+
+test('Fresh elevation accepts both 50% endpoints and half-point values',()=>{
+ for(const freshElevation of [-.5,-.495,.495,.5]){
+  const r=run({...freshWood,freshRecalculateWind:true,freshElevation,wind:0,dynamic:true});
+  near(r.hangTimeMultiplier,1+freshElevation);
+  near(r.theoreticalCarryYards,180*freshElevation);
+ }
+ for(const freshElevation of [-.505,.505])
+  assert.equal(run({...freshWood,freshElevation}).error,'Check Fresh elevation settings');
 });
