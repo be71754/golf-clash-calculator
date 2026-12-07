@@ -9,8 +9,10 @@ export const categories = {
  wedges:['Wedge',0,45,570/(90*45),(57-14)/(900*45)], roughirons:['Rough iron',0,135,.2988,.00159],
  sandwedges:['Sand wedge',0,120,.3339,.00175]
 };
+const isRecoveryClub=category=>category==='roughirons'||category==='sandwedges';
+const lieRingScale=(category,fresh)=>fresh&&isRecoveryClub(category)?1.25:1;
 export function referenceWindPerRing(category) {
- return category==='roughirons'||category==='sandwedges' ? 2 : 1;
+ return isRecoveryClub(category) ? 2 : 1;
 }
 export const defaultLongWindMultiplier=2;
 export const carryDriftDefaults=Object.freeze([1,0.5,0.88]);
@@ -43,10 +45,10 @@ function driverWidth(yards,accuracy){
  return (atMin+(atMax-atMin)*(yards-min)/(max-min))/90;
 }
 
-export function distanceFromRingOffset({rings,min,full,accuracy,category,intercept,coefficient}){
+export function distanceFromRingOffset({rings,min,full,accuracy,category,intercept,coefficient,fresh=false}){
  if(![rings,min,full,accuracy,intercept,coefficient].every(Number.isFinite)||min<0||full<min)return null;
  const anchored=category==='drivers'&&intercept===driverIntercept&&coefficient===driverCoefficient;
- const rate=(intercept-coefficient*accuracy)/10;
+ const rate=(intercept-coefficient*accuracy)/10*lieRingScale(category,fresh);
  const widthAt=yards=>anchored?driverWidth(yards,accuracy):rate*yards;
  let aim=rings<0?full:min;
  if(rings===0||min===full)return aim;
@@ -83,7 +85,7 @@ function driverPathScale(widthAt,distance,start,side,back,fromSide=0,fromBack=0)
 
 export const maxFreshElevationPercent=50;
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
   fullBaseline=false;
@@ -104,18 +106,13 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   return fail('Check Carry & Drift calibration');
  const anchoredDriver=category==='drivers'&&intercept===driverIntercept&&coefficient===driverCoefficient;
  const widthAt=yards=>driverWidth(yards,accuracy);
- const start=anchoredDriver?widthAt(distance):(intercept-coefficient*accuracy)*distance/10;
- const k=anchoredDriver&&distance>0?start/distance:(intercept-coefficient*accuracy)/10;
+ const ringRate=(intercept-coefficient*accuracy)/10*lieRingScale(category,fresh);
+ const start=anchoredDriver?widthAt(distance):ringRate*distance;
+ const k=anchoredDriver&&distance>0?start/distance:ringRate;
  if(k<=0)return fail('Accuracy exceeds ring model');
- const recovery=fresh&&(category==='roughirons'||category==='sandwedges');
- const [longIronReference,longIronIntercept,longIronCoefficient]=longIronModel;
- const windReference=recovery?longIronReference:reference;
- // Fresh recovery shots share the long iron’s displacement in yards.
- // The actual recovery ring width converts that displacement to rings.
- const ordinaryReferenceRate=anchoredDriver&&distance>0?10*driverWidth(distance,100)/distance:intercept-100*coefficient;
- const referenceWidthRate=recovery?longIronIntercept-100*longIronCoefficient:ordinaryReferenceRate;
+ const referenceWidthRate=anchoredDriver&&distance>0?10*driverWidth(distance,100)/distance:intercept-100*coefficient;
  const divisor=10*k/referenceWidthRate;
- const multiplier=fullBaseline && distance>0 ? 1 : distance/windReference;
+ const multiplier=fullBaseline && distance>0 ? 1 : distance/reference;
  const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier;
  const recalculate=fresh&&freshRecalculateWind;
  const hangTimeMultiplier=fresh&&!recalculate ? 1+freshElevation : 1;
@@ -187,7 +184,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  // Solve wind drift at the wind-only aim, then add geometric carry at
  // the original aim. Elevation still influences wind through hang time.
  const freshInputs={accuracy,wind,angle,sensitivity,reference,intercept,coefficient,category,
-  fresh:true,geometricCarryCoefficient,longIronModel};
+  fresh:true,geometricCarryCoefficient};
  const solveHeadwind=recalculate&&effectiveWind>0&&alongWind<0&&distance>0;
  let solvedDistance=distance;
  if(solveHeadwind){

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.40
+
+Use club-specific recovery wind calculations and widen physical rough iron and sand wedge rings by 25% in Fresh modes.
+
 ## V1.4.39
 
 In Fresh 4, adjust effective wind by 0.5 mph per half-point of elevation. Keep geometric carry and dynamic ring sizing.

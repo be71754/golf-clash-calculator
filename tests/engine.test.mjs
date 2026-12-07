@@ -326,14 +326,17 @@ test('Fresh counts changing ring widths on each path at actual aiming distance',
  }
 });
 
-test('Fresh recovery uses long-iron yards and actual recovery ring widths',()=>{
+test('Fresh recovery uses its own club yards and 25% wider rings',()=>{
  for(const [category,distance,accuracy] of [['roughirons',135,100],['roughirons',109.836,85],['sandwedges',120,100]]){
   const [,,reference,intercept,coefficient]=categories[category];
   const shot={category,distance,accuracy,reference,intercept,coefficient,angle:90,fresh:true};
   const r=run(shot);
-  const expectedYards=10*(distance/135)*(63/90/135)*distance;
+  const expectedYards=10*(distance/reference)*(intercept-100*coefficient)*distance/10;
   near(-r.latPull*r.start,expectedYards);
-  near(r.start,(intercept-coefficient*accuracy)*distance/10);
+  near(r.start,(intercept-coefficient*accuracy)*distance/10*1.25);
+  if(accuracy===100)near(r.baseline,8);
+  const offset={rings:-5,min:0,full:distance,accuracy,category,intercept,coefficient};
+  near(distanceFromRingOffset({...offset,fresh:true}),distance*Math.exp(-5*r.start/distance));
   near(run({...shot,dynamic:true}).singleRings,Math.asinh(expectedYards/distance)*distance/r.start);
  }
 });
