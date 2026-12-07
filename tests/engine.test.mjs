@@ -653,3 +653,38 @@ test('Fresh secondary calibration separates forward velocity and spin conversion
  assert.equal(secondaryWind({...shot,angle:90,ringWidth:-1}),null);
  assert.equal(secondaryWind({...shot,angle:90,settings:{topspinConversion:0}}),null);
 });
+
+test('Fresh 2 allocates wind linearly for the primary pull and secondary corrections',()=>{
+ for(const [angle,cross,along] of [
+  [0,0,1],[22.5,.25,.75],[45,.5,.5],[90,1,0],[135,.5,-.5],[180,0,-1],
+  [225,-.5,-.5],[270,-1,0],[315,-.5,.5],[337.5,-.25,.75],[360,0,1]
+ ]){
+  const primary=run({...freshWood,angle,freshLinearWind:true});
+  near(primary.combinedLateral,10*cross);
+  near(primary.combinedLongitudinal,10*along);
+  near(primary.flatDynamicRings,10*Math.hypot(cross,along));
+  near(primary.singleRings,primary.flatDynamicRings);
+  near(primary.delta,0);
+  const secondary=secondaryWind({...secondaryWood,angle,linearWind:true});
+  near(secondary.lateral,11.2*cross);
+  near(secondary.longitudinal,11.2*along);
+ }
+ near(run({...freshWood,angle:45}).combinedLateral,Math.sqrt(50));
+ near(run({...freshWood,angle:45,freshLinearWind:true}).singleRings,Math.sqrt(50));
+});
+
+test('Fresh 2 uses its flat linear vector for the elevation and dynamic pull comparison',()=>{
+ for(const dynamic of [false,true]){
+  const shot={...freshWood,angle:22.5,freshLinearWind:true,dynamic};
+  const flat=run(shot),downhill=run({...shot,freshElevation:.02});
+  near(flat.flatPullBearing,198.434948822922);
+  near(downhill.flatPullBearing,flat.flatPullBearing);
+  near(downhill.flatDynamicRings,flat.singleRings);
+  near(downhill.incrementalRings,downhill.singleRings-flat.singleRings);
+  assert.ok(downhill.delta<0);
+ }
+ for(const angle of [0,90,180,270]){
+  const shot={...freshWood,angle,dynamic:true,freshElevation:.02};
+  near(run({...shot,freshLinearWind:true}).singleRings,run(shot).singleRings);
+ }
+});

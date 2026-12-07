@@ -245,6 +245,26 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert curl.inner_text()=='0.00 NONE'
  page.locator('#baselineMode').select_option('standard')
  assert page.locator('#secondaryCurl').is_hidden() and page.locator('#legacySpin').is_visible()
+ mode=page.locator('#baselineMode')
+ mode.select_option('fresh')
+ change('wind',10);change('angle',22.5)
+ original_pull=page.locator('#singleMove').inner_text()
+ original_spin=page.locator('#requiredSpin').inner_text()
+ original_curl=curl.inner_text()
+ mode.select_option('fresh2')
+ assert page.locator('#secondaryCurl').is_visible()
+ assert page.locator('#singleMove').inner_text()!=original_pull
+ assert page.locator('#requiredSpin').inner_text()!=original_spin
+ assert curl.inner_text()!=original_curl
+ assert page.locator('#unadjustedArrow').evaluate('(arrow) => arrow.style.transform')=='rotate(198.435deg)'
+ assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ page.reload();page.wait_for_selector('#rows tr')
+ assert mode.input_value()=='fresh2'
+ mode.select_option('fresh')
+ assert page.locator('#singleMove').inner_text()==original_pull
+ assert page.locator('#requiredSpin').inner_text()==original_spin
+ assert curl.inner_text()==original_curl
+ mode.select_option('standard')
  offset=page.locator('#ringOffset')
  offset.fill('+15')
  assert 'minimum' in page.locator('#ringOffsetStatus').inner_text()

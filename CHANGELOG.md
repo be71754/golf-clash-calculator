@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.30
+
+Add Fresh 2 with a linear wind split for the primary pull and secondary spin and curl. Preserve the original Fresh trig model.
+
 ## V1.4.29
 
 Replace the Fresh spin and curl panels with a coordinated secondary wind model. Add separate spin calibrations, three lateral correction methods, applied spin inputs, and rollout and residual diagnostics.

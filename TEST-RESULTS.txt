@@ -33,3 +33,8 @@ V1.4.29 release verification
 Engine: 53 passed. Includes the nine-ring wood reference cases, exact versus small-angle comparison, applied spin limits, lateral method coordination, and independent calibration.
 Browser: PASS in Chromium at phone, tablet and desktop widths. Includes Fresh calibration migration and persistence, signed applied inputs, residuals, primary pull parity when changing secondary corrections, and offline behavior.
 Primary calculation engine and its inputs match the V1.4.28 checkpoint. Physical-device Safari and gameplay validation remain open.
+
+V1.4.30 release verification
+Engine: 55 passed, including Fresh 2 linear shares, secondary correction and flat/dynamic comparison.
+Original Fresh: 1,344 primary calculations exactly match V1.4.29.
+Browser: PASS, including model switching, linear pull and secondary correction, and selection persistence.

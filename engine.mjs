@@ -15,6 +15,13 @@ export function referenceWindPerRing(category) {
 export const defaultLongWindMultiplier=2;
 export const carryDriftDefaults=Object.freeze([1,0.5,0.88]);
 export const normalize = a => ((a % 360) + 360) % 360;
+// Signed triangle waves allocate the wind linearly between the compass axes.
+function linearWindWeights(heading){
+ const along=Math.abs(heading-180)/90-1;
+ const cross=(1-Math.abs(along))*(heading>180?-1:1);
+ return [cross,along];
+}
+
 // Integrate inverse ring width along a straight pull in normalized shot coordinates.
 function straightPullScale(side,back){
  const length=Math.hypot(side,back);
@@ -74,7 +81,7 @@ function driverPathScale(widthAt,distance,start,side,back,fromSide=0,fromBack=0)
  return sum/steps;
 }
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshElevation=0, geometricCarryCoefficient=1, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshElevation=0, geometricCarryCoefficient=1, longIronModel=categories.longirons.slice(2), carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
   fullBaseline=false;
@@ -115,8 +122,10 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const geometricCarryRings=fresh&&start>0 ? appliedCarryYards/start : 0;
  let headwindElevationCorrection=0;
  const heading=normalize(angle), theta=heading*Math.PI/180;
- const crosswind=heading%180===0 ? 0 : Math.sin(theta);
- const alongWind=heading%180===90 ? 0 : Math.cos(theta);
+ const linearFresh=fresh&&freshLinearWind;
+ const [crosswind,alongWind]=linearFresh?linearWindWeights(heading):[
+  heading%180===0 ? 0 : Math.sin(theta),heading%180===90 ? 0 : Math.cos(theta)
+ ];
  let lateral=adjustedWindRings*crosswind;
  let longitudinalWind=adjustedWindRings*alongWind;
  if(carryDrift && distance>0){
@@ -219,16 +228,19 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ?driverPathScale(widthAt,distance,start,radialLateral,k*backRings):directScale;
  const singleRings=singleScale!==null&&Number.isFinite(singleMagnitude*singleScale) ? singleMagnitude*singleScale : null;
  const singleBearing=singleRings ? normalize(Math.atan2(-lateral,-backRings)*180/Math.PI) : null;
+ const flatMagnitude=linearFresh?baseline*Math.hypot(crosswind,alongWind):baseline;
+ const flatPullBearing=linearFresh&&baseline>0
+  ?normalize(Math.atan2(-crosswind,-alongWind)*180/Math.PI):null;
  let flatDynamicRings=null;
  if(fresh){
-  if(!dynamic)flatDynamicRings=baseline;
+  if(!dynamic)flatDynamicRings=flatMagnitude;
   else if(freshElevation===0)flatDynamicRings=singleRings;
   else{
    const flatSide=k*baseline*crosswind;
    const flatBack=k*baseline*alongWind;
    const scale=straightPullScale(flatSide,flatBack);
    if(scale!==null){
-    const flatRings=baseline*(useDriverPath?driverPathScale(widthAt,distance,start,flatSide,flatBack):scale);
+    const flatRings=flatMagnitude*(useDriverPath?driverPathScale(widthAt,distance,start,flatSide,flatBack):scale);
     if(Number.isFinite(flatRings))flatDynamicRings=flatRings;
    }
   }
@@ -238,10 +250,10 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   appliedCarryYards,geometricCarryRings,extraWindRings:baseline*freshElevation,
   adjustedWindRings,headwindElevationCorrection,flatDynamicRings,
   incrementalRings:flatDynamicRings===null||singleRings===null?null:singleRings-flatDynamicRings,combinedLateral:lateral,combinedLongitudinal:longitudinal,combinedRings:q,
-  originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
+  ...(linearFresh?{flatPullBearing,flatMagnitude}:{}),originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
  } : {};
  const result={singleRings,singleBearing,...freshDetails,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinal*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
- extra:final-q,pull,delta:q ? normalize(pull-angle)-180:null,start,end:anchoredDriver?widthAt(distance*end):start*end,multiplier,divisor};
+ extra:final-q,pull,delta:q ? normalize(pull-(flatPullBearing===null?angle:flatPullBearing-180))-180:null,start,end:anchoredDriver?widthAt(distance*end):start*end,multiplier,divisor};
  return Object.values(result).every(v=>v===null||Number.isFinite(v)) ? result : fail('Outside numerical range');
 }
 
@@ -264,7 +276,7 @@ export function validSecondaryCurlSettings(settings){
 }
 
 export function secondaryWind({distance,windRings,ringWidth,angle,settings=secondaryCurlDefaults,
- method='curl',appliedSpin=null,appliedSidespin=null}){
+ method='curl',appliedSpin=null,appliedSidespin=null,linearWind=false}){
  if(![distance,windRings,ringWidth,angle].every(Number.isFinite)||distance<0||
   windRings<0||ringWidth<0||(distance>0&&ringWidth===0)||!validSecondaryCurlSettings(settings)||
   !secondaryLateralMethods.includes(method)||
@@ -273,8 +285,11 @@ export function secondaryWind({distance,windRings,ringWidth,angle,settings=secon
  const p={...secondaryCurlDefaults,...settings};
  const heading=normalize(angle), theta=heading*Math.PI/180;
  const primaryYards=distance===0?0:windRings*ringWidth;
- const lateral=heading%180===0?0:primaryYards*Math.sin(theta);
- const longitudinal=heading%180===90?0:primaryYards*Math.cos(theta);
+ const [crosswind,alongWind]=linearWind?linearWindWeights(heading):[
+  heading%180===0?0:Math.sin(theta),heading%180===90?0:Math.cos(theta)
+ ];
+ const lateral=primaryYards===0||crosswind===0?0:primaryYards*crosswind;
+ const longitudinal=primaryYards===0||alongWind===0?0:primaryYards*alongWind;
  const rolloutFraction=p.rolloutPercent/100;
  const airborneFactor=rolloutFraction*p.bouncePercent/100;
  const rollout=distance*rolloutFraction;
