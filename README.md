@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.34
+# Fairway Wind · V1.4.35
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -26,9 +26,9 @@ Select **Fresh 2 · Linear wind** under Baseline model. The wind shares change l
 
 Fresh 3 uses Fresh 2’s linear split and elevation model. It divides the desired landing distance by one plus the net carry fraction, using the net longitudinal displacement in yards divided by the original aiming yards. It also scales lateral displacement by the same aim ratio and counts rings along the move from the original target. Headwinds increase the size of the pull and tailwinds decrease it under the proportional model. A net carry loss of 100% or more has no finite positive solution. Spin and curl retain Fresh 2’s secondary model at the original aiming distance.
 
-### Fresh 4 · Recalculated headwind
+### Fresh 4 · Trig + headwind solver
 
-Fresh 4 uses Fresh 2 directly for tailwinds and crosswinds. When a headwind produces a net carry loss, Fresh 4 repeatedly evaluates Fresh 2’s wind, elevation, and physical ring width at the candidate distance from the tee. It solves for the target whose estimated first bounce returns to the original aim in both axes. The pull is counted using the existing dynamic ring sizing along that path. The model uses the original aim for secondary spin and curl, as in Fresh 2. Extreme inputs can have no converging solution.
+Fresh 4 uses Fresh’s sine and cosine wind split for all directions, including secondary spin and curl. When a headwind produces a net carry loss, Fresh 4 repeatedly evaluates Fresh’s wind, elevation, and physical ring width at the candidate distance from the tee. It solves for the target whose estimated first bounce returns to the original aim in both axes. The pull is counted using the existing dynamic ring sizing along that path. The model uses the original aim for secondary spin and curl, as in Fresh. Extreme inputs can have no converging solution.
 
 ### Experimental secondary wind, spin and curl
 

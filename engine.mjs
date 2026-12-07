@@ -124,7 +124,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const heading=normalize(angle), theta=heading*Math.PI/180;
  const recalculate=fresh&&freshRecalculateWind;
  const proportional=fresh&&freshProportionalAim&&!recalculate;
- const linearFresh=fresh&&(freshLinearWind||proportional||recalculate);
+ const linearFresh=fresh&&!recalculate&&(freshLinearWind||proportional);
  const [crosswind,alongWind]=linearFresh?linearWindWeights(heading):[
   heading%180===0 ? 0 : Math.sin(theta),heading%180===90 ? 0 : Math.cos(theta)
  ];
@@ -181,16 +181,16 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   lateral/=carryFactor;
   longitudinal/=carryFactor;
  }
- // Evaluate Fresh 2 at the radius of the corrected target. Bracket the
+ // Evaluate Fresh at the radius of the corrected target. Bracket the
  // solution when possible, otherwise approach it from the original aim.
- const fresh2Inputs={accuracy,wind,angle,sensitivity,reference,intercept,coefficient,category,
-  fresh:true,freshLinearWind:true,geometricCarryCoefficient,longIronModel};
+ const freshInputs={accuracy,wind,angle,sensitivity,reference,intercept,coefficient,category,
+  fresh:true,geometricCarryCoefficient,longIronModel};
  const solveHeadwind=recalculate&&wind>0&&alongWind<0&&longitudinal<0&&distance>0;
  let solvedDistance=distance;
  if(solveHeadwind){
   let lower=0,upper=Infinity,converged=false;
   for(let i=0;i<256;i++){
-   const candidate=calculate({...fresh2Inputs,distance:solvedDistance,freshElevation,elevation:0,dynamic:false});
+   const candidate=calculate({...freshInputs,distance:solvedDistance,freshElevation,elevation:0,dynamic:false});
    if(candidate.error)break;
    const sideYards=candidate.combinedLateral*candidate.start;
    const carryYards=candidate.combinedLongitudinal*candidate.start;
@@ -273,7 +273,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ?normalize(Math.atan2(-crosswind,-alongWind)*180/Math.PI):null;
  let flatDynamicRings=null;
  if(recalculate){
-  const flat=freshElevation===0?null:calculate({...fresh2Inputs,distance,dynamic,elevation:0,freshRecalculateWind:true});
+  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true});
   flatMagnitude=flat?flat.combinedRings??null:q;
   flatDynamicRings=flat?flat.singleRings??null:singleRings;
  }else if(fresh){

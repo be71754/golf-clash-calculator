@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.35
+
+Use sine and cosine for Fresh 4’s primary and secondary wind split. Keep the headwind-only solver.
+
 ## V1.4.34
 
 Limit Fresh 4’s iterative wind correction to headwinds with net carry loss. Use Fresh 2 pulls for tailwinds and crosswinds.

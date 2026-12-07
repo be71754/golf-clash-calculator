@@ -232,7 +232,7 @@ const standardColumns=Array.from(header.cells,cell=>cell.textContent);
 const compactColumns=['Club','Accuracy','Pull rings','Top/Back','Side'];
 function secondaryForRow(key,distance,pull){
  return secondaryWind({distance,windRings:pull.adjustedWindRings,ringWidth:pull.start,angle:s.angle,
-  method:s.secondaryMethod??'curl',linearWind:s.settings.freshLinearWind,settings:s.settings.secondaryCurl,
+  method:s.secondaryMethod??'curl',linearWind:s.settings.freshLinearWind&&!s.settings.freshRecalculateWind,settings:s.settings.secondaryCurl,
   ...(key===s.key?{appliedSpin:s.appliedSpin??null,appliedSidespin:s.appliedSide??null}:{})
  });
 }
@@ -373,7 +373,7 @@ function render(){
     ['Net carry change',r.carryRatio==null?null:r.carryRatio*100,'%'],
     ['Adjusted aim along shot line',r.adjustedAim,' yd']
    ]:[]),['Physical ring width',r.start,' yd'],
-   ...(s.settings.freshLinearWind?[
+   ...(s.settings.freshLinearWind&&!s.settings.freshRecalculateWind?[
     ['Flat wind before angle split',r.baseline,' rings'],
     ['Flat pull after angle split',r.flatMagnitude,' rings']
    ]:[['Flat baseline before dynamic sizing',r.baseline,' rings']]),
