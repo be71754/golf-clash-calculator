@@ -1,4 +1,4 @@
-# Fairway Wind · V1.4.30
+# Fairway Wind · V1.4.31
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 
@@ -29,11 +29,11 @@ Fresh corrects the first landing with its primary pull, then estimates the spin 
 Let p be the rollout fraction, b the first-bounce allocation, and f the forward velocity factor. Baseline rollout is D × p, the first-to-second landing segment is D × p × b, and the remaining distance is D × p × (1 − b). Starting defaults are 30% rollout, 60% first-bounce allocation, and 1.00 for forward velocity, giving 18% of carry before the second landing and 12% afterward.
 
 - **Longitudinal**. Secondary displacement is Y × p × b from airborne wind plus Y × p × f from the estimated change in landing velocity. At the defaults the sum is 48% of Y. Spin opposes this displacement. Topspin and backspin each convert at one physical ring per bar by default, with separate calibration. Predicted rollout is baseline rollout plus secondary displacement plus any correction from applied spin.
-- **Lateral**. Deviation is D × p × sin(atan2(X, D)) from the landing angle plus X × p × b from airborne wind. This is approximately 48% of X at small angles. The default is two physical rings per sidespin bar and one yard per curl unit. Curl only uses curl for the entire deviation. Sidespin only shows any leftover error. Combined uses entered sidespin first, then calculates curl for the residual, including opposite curl if sidespin overcorrects.
+- **Lateral**. Deviation is D × p × sin(atan2(X, D)) from the landing angle plus X × p × b from airborne wind. This is approximately 48% of X at small angles. The default is two physical rings per sidespin bar and one physical ring per curl unit, using the ring width at the aiming distance. Curl only uses curl for the entire deviation. Sidespin only shows any leftover error. Combined uses entered sidespin first, then calculates curl for the residual, including opposite curl if sidespin overcorrects.
 
 An empty applied top/backspin field models the recommendation up to nine bars. In sidespin-only mode, an empty applied sidespin field models the recommendation up to five bars. In combined mode, an empty sidespin field means zero bars and curl handles the full lateral deviation. Theoretical recommendations are reported before limits. Available spin bars can vary by club, perks or ball. The database contains ratings and power levels, but the app has no verified conversion from those values to available bars. Enter the bars you can apply to see the remaining error. Curl is shown in experimental units and the lateral error estimate assumes the recommended curl is applied.
 
-Advanced settings provides seven persisted controls for rollout, first bounce allocation, forward velocity, topspin conversion, backspin conversion, sidespin conversion and curl conversion. Reset Fresh spin and curl settings restores their defaults when saved. The assumptions apply to all seven categories and require gameplay validation, including whether spin and curl can correct the finish without moving the first landing.
+Saved yard-based curl calibrations revert to the new one-ring default. Advanced settings provides seven persisted controls for rollout, first bounce allocation, forward velocity, topspin conversion, backspin conversion, sidespin conversion and curl conversion. Reset Fresh spin and curl settings restores their defaults when saved. The assumptions apply to all seven categories and require gameplay validation, including whether spin and curl can correct the finish without moving the first landing.
 
 ### Experimental geometric and hang-time elevation
 

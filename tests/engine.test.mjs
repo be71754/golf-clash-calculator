@@ -531,7 +531,7 @@ test('Fresh secondary curl matches the nine-ring wood example and mirrors wind',
  near(cross.firstBounce,32.4);
  near(cross.remainingRollout,21.6);
  near(cross.airborneDeviation,2.016);
- assert.equal(Math.abs(cross.requiredCurl).toFixed(2),'5.37');
+ assert.equal(Math.abs(cross.requiredCurl).toFixed(2),'4.31');
  for(let angle=0;angle<=360;angle+=22.5){
   const r=secondaryCurl({...shot,angle});
   const mirror=secondaryCurl({...shot,angle:360-angle});
@@ -539,7 +539,7 @@ test('Fresh secondary curl matches the nine-ring wood example and mirrors wind',
   if(angle%180===0)assert.equal(r.requiredCurl,0);
   else{
    assert.ok(Math.abs(r.requiredCurl)<=Math.abs(cross.requiredCurl));
-   assert.ok(Math.abs(r.requiredCurl)<Math.abs(r.lateral*.48));
+   assert.ok(Math.abs(r.requiredCurl)<Math.abs(r.lateral*.48/shot.ringWidth));
    assert.ok(Math.sign(r.requiredCurl)===-Math.sign(r.lateral));
   }
  }
@@ -559,9 +559,9 @@ test('Fresh secondary curl uses actual distance, physical rings and calibration'
   near(curl.lateral,r.adjustedWindRings*r.start);
  }
  const shot={distance:180,angle:90,windRings:9,ringWidth:112/90};
- const calibrated=secondaryCurl({...shot,settings:{rolloutPercent:50,bouncePercent:25,yardsPerUnit:2}});
+ const calibrated=secondaryCurl({...shot,settings:{rolloutPercent:50,bouncePercent:25,curlRingsPerUnit:2}});
  near(calibrated.firstBounce,22.5);
- near(calibrated.requiredCurl,-(90*11.2/Math.hypot(11.2,180)+1.4)/2);
+ near(calibrated.requiredCurl,-(90*11.2/Math.hypot(11.2,180)+1.4)/(2*shot.ringWidth));
  assert.equal(secondaryCurl({...shot,ringWidth:0}),null);
  assert.equal(secondaryCurl({...shot,ringWidth:NaN}),null);
  assert.equal(secondaryCurl({...shot,settings:null}),null);
@@ -587,8 +587,8 @@ const secondaryWood={distance:180,windRings:9,ringWidth:112/90};
 
 test('Fresh secondary spin reproduces the wood rollout and wind angle examples',()=>{
  for(const [angle,spin,curl] of [
-  [0,-4.32,0],[22.5,-3.99,2.06],[45,-3.05,3.80],[67.5,-1.65,4.96],[90,0,5.37],
-  [112.5,1.65,4.96],[135,3.05,3.80],[157.5,3.99,2.06],[180,4.32,0]
+  [0,-4.32,0],[22.5,-3.99,1.65],[45,-3.05,3.05],[67.5,-1.65,3.99],[90,0,4.32],
+  [112.5,1.65,3.99],[135,3.05,3.05],[157.5,3.99,1.65],[180,4.32,0]
  ]){
   const r=secondaryWind({...secondaryWood,angle});
   assert.ok(Math.abs(r.requiredSpin-spin)<.01);
@@ -619,7 +619,7 @@ test('Fresh coordinates sidespin and curl with applied corrections and spin limi
  assert.equal(sidespin.requiredCurl,0);
  near(sidespin.remainingLateralError,curl.totalDeviation-2*shot.ringWidth);
  const combined=secondaryWind({...shot,method:'combined',appliedSidespin:-1});
- near(combined.requiredCurl,-sidespin.remainingLateralError);
+ near(combined.requiredCurl,-sidespin.remainingLateralError/shot.ringWidth);
  near(combined.remainingLateralError,0);
  const excess=secondaryWind({...shot,method:'combined',appliedSidespin:-3});
  assert.ok(excess.requiredCurl>0);
@@ -636,7 +636,7 @@ test('Fresh coordinates sidespin and curl with applied corrections and spin limi
 test('Fresh secondary calibration separates forward velocity and spin conversions',()=>{
  const shot={...secondaryWood,settings:{
   rolloutPercent:40,bouncePercent:50,forwardVelocityFactor:.5,topspinConversion:2,
-  backspinConversion:.5,sidespinConversion:4,yardsPerUnit:2
+  backspinConversion:.5,sidespinConversion:4,curlRingsPerUnit:2
  }};
  const tail=secondaryWind({...shot,angle:0,appliedSpin:1});
  near(tail.rollout,72);
@@ -646,7 +646,7 @@ test('Fresh secondary calibration separates forward velocity and spin conversion
  near(tail.remainingLongitudinalError,4.48+2*shot.ringWidth);
  near(secondaryWind({...shot,angle:180}).requiredSpin,1.8);
  const cross=secondaryWind({...shot,angle:90});
- near(cross.requiredCurl,-cross.totalDeviation/2);
+ near(cross.requiredCurl,-cross.totalDeviation/(2*shot.ringWidth));
  near(cross.requiredSidespin,-cross.totalDeviation/(4*shot.ringWidth));
  near(secondaryWind({...shot,angle:0,settings:{forwardVelocityFactor:0}}).requiredSpin,-1.62);
  assert.equal(secondaryWind({...shot,angle:90,distance:NaN}),null);

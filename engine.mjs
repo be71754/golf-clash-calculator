@@ -261,7 +261,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
 export const secondaryCalibration=Object.freeze({
  rolloutPercent:[30,0,100,1],bouncePercent:[60,0,100,5],forwardVelocityFactor:[1,0,3,.05],
  topspinConversion:[1,.1,3,.05],backspinConversion:[1,.1,3,.05],
- sidespinConversion:[2,.1,4,.05],yardsPerUnit:[1,.1,3,.05]
+ sidespinConversion:[2,.1,4,.05],curlRingsPerUnit:[1,.1,3,.05]
 });
 export const secondaryCurlDefaults=Object.freeze(Object.fromEntries(
  Object.entries(secondaryCalibration).map(([key,[value]])=>[key,value])
@@ -319,9 +319,10 @@ export function secondaryWind({distance,windRings,ringWidth,angle,settings=secon
  const recommendedSidespin=method==='sidespin'?requiredSidespin:actualSidespin;
  const appliedSidespinDisplacement=actualSidespin*sidespinWidth;
  const remainingLateralDisplacement=totalDeviation+appliedSidespinDisplacement;
+ const curlWidth=ringWidth*p.curlRingsPerUnit;
  const requiredCurl=method==='sidespin'||remainingLateralDisplacement===0?0:
-  -remainingLateralDisplacement/p.yardsPerUnit;
- const remainingLateralError=remainingLateralDisplacement+requiredCurl*p.yardsPerUnit;
+  -remainingLateralDisplacement/curlWidth;
+ const remainingLateralError=remainingLateralDisplacement+requiredCurl*curlWidth;
  const result={lateral,longitudinal,landingAngle:landingAngle*180/Math.PI,rollout,firstBounce,remainingRollout,
   longitudinalAirborne,forwardVelocity,longitudinalDeviation,requiredSpin,actualSpin,appliedSpinDisplacement,
   uncorrectedRollout,correctedRollout,uncorrectedTotalDistance:distance+uncorrectedRollout,

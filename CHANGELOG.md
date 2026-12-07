@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.31
+
+Use one ring per curl unit in Fresh and Fresh 2. Retain one ring per top/backspin bar and two rings per sidespin bar.
+
 ## V1.4.30
 
 Add Fresh 2 with a linear wind split for the primary pull and secondary spin and curl. Preserve the original Fresh trig model.

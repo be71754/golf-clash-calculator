@@ -182,7 +182,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert page.get_by_label('Fresh total rollout · %').input_value()=='32'
  assert page.get_by_label('Fresh first bounce allocation · % of rollout').input_value()=='55'
  assert page.get_by_label('Fresh forward velocity factor').input_value()=='1'
- assert page.get_by_label('Fresh curl conversion · yd per unit').input_value()=='1.5'
+ assert page.get_by_label('Fresh curl conversion · rings per unit').input_value()=='1'
  page.get_by_text('Reset Fresh spin and curl settings',exact=True).click()
  page.get_by_label('Fresh geometric carry coefficient · %').fill('50')
  page.locator('#save').click()
@@ -207,12 +207,12 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
  page.set_viewport_size({'width':375,'height':812})
  page.locator('#settings').click()
- page.get_by_label('Fresh curl conversion · yd per unit').fill('2')
+ page.get_by_label('Fresh curl conversion · rings per unit').fill('2')
  page.locator('#save').click()
  assert page.locator('#singleMove').inner_text()==pull
  assert abs(float(curl.inner_text().split()[0])*2-float(original.split()[0]))<.02
  page.reload();page.wait_for_selector('#rows tr')
- assert saved()['settings']['secondaryCurl']['yardsPerUnit']==2
+ assert saved()['settings']['secondaryCurl']['curlRingsPerUnit']==2
  page.locator('#settings').click()
  page.get_by_text('Reset Fresh spin and curl settings',exact=True).click()
  page.locator('#save').click()

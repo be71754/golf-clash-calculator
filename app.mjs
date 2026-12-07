@@ -57,6 +57,7 @@ function applyCalibration(state){
  state.challenge??=freshSet();
  state.freshElevation??=0;
  const settings=state.settings;
+ if(settings.secondaryCurl)delete settings.secondaryCurl.yardsPerUnit;
  if(settings.carryDriftRates && settings.driftPercent!==true){
   const oldDrift=settings.carryDriftRates[2];
   const perMph=settings.driftPerMph===true?oldDrift:oldDrift/5;
@@ -494,7 +495,7 @@ function settings(p=structuredClone(s.settings)){
   topspinConversion:'Fresh topspin · rings per bar',
   backspinConversion:'Fresh backspin · rings per bar',
   sidespinConversion:'Fresh sidespin · rings per bar',
-  yardsPerUnit:'Fresh curl conversion · yd per unit'
+  curlRingsPerUnit:'Fresh curl conversion · rings per unit'
  };
  const curlFields=Object.entries(secondaryCalibration).map(([key,[,min,max,step]])=>{
   const input=field(curlLabels[key],'number',curlSettings[key]);
