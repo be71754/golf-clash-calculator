@@ -257,6 +257,8 @@ function renderSecondaryWind(distance,pull,spin){
  $('requiredSideLabel').textContent=method==='combined'?'Sidespin used':'Sidespin';
  $('requiredSide').textContent=side(spin?.recommendedSidespin);
  $('requiredCurl').textContent=curl(spin?.requiredCurl);
+ $('curlSplit').hidden=method==='sidespin'||!spin;
+ if(spin)$('curlSplit').textContent='Landing angle '+curl(spin.landingCurl)+' · Bounce wind '+curl(spin.bounceCurl)+(method==='combined'?' (before sidespin)':'');
  $('secondaryRollout').textContent=spin?spin.uncorrectedRollout.toFixed(2)+' → '+yards(spin.correctedRollout):'—';
  $('secondaryApplied').textContent=spin?
   'Modeled applied: '+bars(spin.actualSpin)+' · '+side(spin.actualSidespin)+

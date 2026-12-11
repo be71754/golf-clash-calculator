@@ -372,6 +372,8 @@ export function secondaryWind({distance,windRings,ringWidth,angle,settings=secon
  const appliedSidespinDisplacement=actualSidespin*sidespinWidth;
  const remainingLateralDisplacement=totalDeviation+appliedSidespinDisplacement;
  const curlWidth=ringWidth*p.curlRingsPerUnit;
+ const landingCurl=landingDeviation===0?0:-landingDeviation/curlWidth;
+ const bounceCurl=airborneDeviation===0?0:-airborneDeviation/curlWidth;
  const requiredCurl=method==='sidespin'||remainingLateralDisplacement===0?0:
   -remainingLateralDisplacement/curlWidth;
  const remainingLateralError=remainingLateralDisplacement+requiredCurl*curlWidth;
@@ -379,7 +381,7 @@ export function secondaryWind({distance,windRings,ringWidth,angle,settings=secon
   longitudinalAirborne,forwardVelocity,longitudinalDeviation,requiredSpin,actualSpin,appliedSpinDisplacement,
   uncorrectedRollout,correctedRollout,uncorrectedTotalDistance:distance+uncorrectedRollout,
   correctedTotalDistance:distance+correctedRollout,remainingLongitudinalError,
-  landingDeviation,airborneDeviation,totalDeviation,requiredSidespin,recommendedSidespin,actualSidespin,
+  landingCurl,bounceCurl,landingDeviation,airborneDeviation,totalDeviation,requiredSidespin,recommendedSidespin,actualSidespin,
   appliedSidespinDisplacement,remainingLateralDisplacement,requiredCurl,remainingLateralError};
  return Object.values(result).every(Number.isFinite)?result:null;
 }

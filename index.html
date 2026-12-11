@@ -7,7 +7,7 @@
 <section class="card result"><div><h2 id="selected"></h2><div>1. Lat · <b id="total"></b></div><div id="elevationMove"></div><div id="singleMove"></div><small id="freshAngleChange" hidden></small></div><small>rings</small></section><section class="card" id="standardDetails"><h2>Pull details</h2><dl id="metrics"></dl></section><details class="card" id="freshBreakdown" hidden><summary>Pull calculation breakdown</summary><dl id="freshMetrics"></dl></details><section class="card" id="secondaryCurl" hidden aria-labelledby="secondaryTitle">
 <h2 id="secondaryTitle">Secondary Wind — Spin &amp; Curl</h2>
 <label>Lateral correction method<select id="secondaryMethod"><option value="curl">Curl only</option><option value="sidespin">Sidespin only</option><option value="combined">Combined sidespin and curl</option></select></label>
-<dl id="secondarySummary" aria-live="polite"><dt>Topspin / backspin</dt><dd id="requiredSpin">—</dd><dt id="requiredSideLabel">Sidespin</dt><dd id="requiredSide">—</dd><dt>Curl</dt><dd id="requiredCurl">—</dd><dt>Rollout before → after</dt><dd id="secondaryRollout">—</dd></dl>
+<dl id="secondarySummary" aria-live="polite"><dt>Topspin / backspin</dt><dd id="requiredSpin">—</dd><dt id="requiredSideLabel">Sidespin</dt><dd id="requiredSide">—</dd><dt>Curl</dt><dd ><span id="requiredCurl">—</span><br><small id="curlSplit" style="font-weight:normal"></small></dd><dt>Rollout before → after</dt><dd id="secondaryRollout">—</dd></dl>
 <div class="secondary-inputs">
 <div><label for="appliedSpin">Applied spin · −back / +top</label><div class="signed-input"><input id="appliedSpin" type="number" min="-9" max="9" step="any" inputmode="decimal" placeholder="Auto"><button id="flipAppliedSpin" type="button" aria-label="Reverse applied spin direction">±</button></div></div>
 <div id="appliedSideLabel"><label for="appliedSide">Applied sidespin · −left / +right</label><div class="signed-input"><input id="appliedSide" type="number" min="-5" max="5" step="any" inputmode="decimal" placeholder="Auto"><button id="flipAppliedSide" type="button" aria-label="Reverse applied sidespin direction">±</button></div></div>
@@ -23,5 +23,5 @@
 <p><small>Estimated rollout · <span id="rolloutEstimate"></span></small></p>
 <table class="spin-chart"><thead><tr><th scope="col">Wind + landing · sidespin</th><th scope="col">Head/tailwind · top/backspin</th></tr></thead>
 <tbody><tr><td id="landingSpin">—</td><td id="windSpin">—</td></tr></tbody></table>
-</section><footer>Experimental model · V1.4.41 <span id="status" role="status"></span> <span id="updates"></span></footer>
+</section><footer>Experimental model · V1.4.42 <span id="status" role="status"></span> <span id="updates"></span></footer>
 <dialog id="dialog"><form id="form"><div class="bar"><h2 id="title"></h2><button type="button" id="close">Close</button></div><div id="fields"></div><p id="err" role="alert"></p><button id="save">Save changes</button></form></dialog><script type="module" src="./app.mjs"></script></main></body></html>

@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.42
+
+Show landing-angle and airborne bounce-wind contributions beneath total curl in Fresh views. Combined mode shows contributions before applied sidespin.
+
 ## V1.4.41
 
 Apply the 25% recovery lie penalty directly to wind rings and retain the wider physical rings.
