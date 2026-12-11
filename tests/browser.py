@@ -281,6 +281,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert mode.input_value()=='fresh3'
  mode.select_option('fresh')
  assert page.locator('#singleMove').inner_text()==original_pull
+ page.locator('#baselineMode').select_option('fresh4')
+ start=page.locator('#freshPullStart')
+ assert start.is_visible()
+ assert start.input_value()=='bullseye'
+ bullseye=page.locator('#singleMove').inner_text()
+ start.select_option('yellow-edge')
+ assert page.locator('#singleMove').inner_text()!=bullseye
+ page.reload()
+ assert start.input_value()=='yellow-edge'
+ page.locator('#baselineMode').select_option('fresh')
+ assert start.is_hidden()
+ assert page.locator('#singleMove').inner_text()==original_pull
  assert page.locator('#requiredSpin').inner_text()==original_spin
  assert curl.inner_text()==original_curl
  mode.select_option('standard')

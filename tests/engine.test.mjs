@@ -777,3 +777,37 @@ test('Fresh 4 adds elevation points to nonzero wind before trig and solving',()=
  assert.equal(uphill.solvedDistance,undefined);
  near(run({...shot,wind:0,angle:180}).effectiveWind,0);
 });
+
+test('Fresh 4 counts measured yellow and outer bands for each selected start',()=>{
+ const shot={...freshWood,freshRecalculateWind:true,accuracy:100,angle:90,dynamic:false};
+ const pull=(wind,freshPullStart)=>run({...shot,wind,freshPullStart});
+ const yellow=100/92,outer=90/92;
+ near(pull(yellow,'bullseye').singleRings,1);
+ near(pull(2*yellow,'yellow-edge').singleRings,2);
+ near(pull(yellow+4*outer,'bullseye').singleRings,5);
+ near(pull(2*yellow+4*outer,'yellow-edge').singleRings,6);
+ near(pull(yellow+4*outer+yellow/2,'bullseye').singleRings,5.5);
+ near(pull(2*yellow+4*outer+yellow/2,'yellow-edge').singleRings,6.5);
+ const zero=pull(0,'bullseye');
+ assert.equal(zero.singleRings,0);
+ assert.equal(zero.singleBearing,null);
+});
+
+test('Fresh 4 changes ring counts without shifting the physical target',()=>{
+ const shot={...freshWood,freshRecalculateWind:true,distance:155,accuracy:75,wind:19,
+  angle:135,freshElevation:.02,dynamic:true};
+ const legacy=run(shot);
+ const revised=run({...shot,freshPullStart:'yellow-edge'});
+ near(revised.combinedLateral,legacy.combinedLateral);
+ near(revised.combinedLongitudinal,legacy.combinedLongitudinal);
+ near(revised.singleBearing,legacy.singleBearing);
+ near(revised.startingYellowRadius,revised.start*100/92);
+ near(revised.startingOuterRingWidth,revised.start*90/92);
+ assert.notEqual(revised.singleRings,legacy.singleRings);
+ near(revised.incrementalRings,revised.singleRings-run({...shot,freshPullStart:'yellow-edge',freshElevation:0}).singleRings);
+ for(const category of ['roughirons','sandwedges']){
+  const [, ,reference,intercept,coefficient]=categories[category];
+  const recovery={...shot,category,distance:90,reference,intercept,coefficient};
+  assert.deepEqual(run({...recovery,freshPullStart:'yellow-edge'}),run(recovery));
+ }
+});

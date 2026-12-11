@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.43
+
+Fresh 4 counts yellow and outer rings separately for driver through wedge. Choose a bullseye or near-yellow-edge start.
+
 ## V1.4.42
 
 Show landing-angle and airborne bounce-wind contributions beneath total curl in Fresh views. Combined mode shows contributions before applied sidespin.

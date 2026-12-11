@@ -124,3 +124,9 @@ The default post-landing distance is 33% of first-bounce carry for every club. U
 Scale the combined sidespin by 1 plus signed top/backspin bars divided by 9. Backspin is positive. Bound the multiplier from 0 to 2 and the output to 5 bars in either direction.
 
 **Reset shot** sets wind, angle and elevation to zero, selects P0 and restores the slider to 100%. It clears manual aiming yards in the active bag and the bounce-distance override.
+
+### Fresh 4 ring pull start
+
+Choose **Bullseye** for passes of one yellow radius and four outer rings or **Near yellow edge** for passes of two yellow radii and four outer rings. For a longer pull, reset the reference to the same starting band at the end of each pass. For separate lateral and longitudinal moves, start each leg using the selected reference.
+
+The workbook's Calculator cells E17–E18 define an outer ring as `T × 9/92` and the yellow diameter as `T × 20/92`. Fresh interpolates the existing average width `T / 10` at the shot accuracy and integrates it along the movement path. Each band width is a constant fraction of that local width, so the integrated travel can be counted against the yellow and outer boundaries in order. The wind solver and shot aim in yards retain their original physical model. The workbook does not give separate widths for rough irons or sand wedges, so those clubs retain their existing counting method.

@@ -84,8 +84,25 @@ function driverPathScale(widthAt,distance,start,side,back,fromSide=0,fromBack=0)
 }
 
 export const maxFreshElevationPercent=50;
+export const freshPullStarts=Object.freeze(['bullseye','yellow-edge']);
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+// Workbook Calculator!E17:E18: outer = T*9/92, yellow radius = T*10/92.
+// Both widths are fixed fractions of the existing reference width T/10.
+const outerRingWidthRatio=90/92;
+const yellowRadiusRatio=100/92;
+function countVisibleRings(referenceRings,pullStart){
+ const yellowSegments=pullStart==='yellow-edge'?2:1;
+ const yellowSpan=yellowSegments*yellowRadiusRatio;
+ const passSpan=yellowSpan+4*outerRingWidthRatio;
+ const travel=Math.abs(referenceRings);
+ const passes=Math.floor(travel/passSpan);
+ const remainder=travel%passSpan;
+ const yellow=Math.min(remainder,yellowSpan)/yellowRadiusRatio;
+ const outer=Math.max(0,remainder-yellowSpan)/outerRingWidthRatio;
+ return Math.sign(referenceRings)*(passes*(yellowSegments+4)+yellow+outer);
+}
+
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshPullStart=null, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
   fullBaseline=false;
@@ -119,6 +136,9 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const multiplier=fullBaseline && distance>0 ? 1 : distance/reference;
  const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier*windRingScale;
  const recalculate=fresh&&freshRecalculateWind;
+ if(recalculate&&freshPullStart!==null&&!freshPullStarts.includes(freshPullStart))return fail('Check ring pull start');
+ const countBands=recalculate&&freshPullStart!==null&&Object.hasOwn(categories,category)&&!isRecoveryClub(category);
+ const count=referenceRings=>referenceRings===null||!countBands?referenceRings:countVisibleRings(referenceRings,freshPullStart);
  const hangTimeMultiplier=fresh&&!recalculate ? 1+freshElevation : 1;
  const effectiveWind=recalculate&&wind>0 ? Math.max(0,wind+freshElevation*100) : wind;
  const adjustedWindRings=recalculate ? effectiveWind/divisor*multiplier*windRingScale : baseline*hangTimeMultiplier;
@@ -221,7 +241,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const straightScale=!dynamic?1:useDriverPath&&scaleStraight!==null
   ?driverPathScale(widthAt,distance,start,radialLateral,b):scaleStraight;
  if(straightScale===null)return fail('Pull reaches tee');
- const final=q*straightScale;
+ const final=count(q*straightScale);
  const pull=q ? normalize(Math.atan2(-lateral,-longitudinal)*180/Math.PI) : null;
  // Count rings along the actual sideways leg, then along the shot line.
  const sideScale=dynamic&&radialLateral
@@ -236,8 +256,8 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   else if(b>0.9)longScale=(Math.asinh(1/Math.abs(radialLateral))-Math.asinh((1-b)/Math.abs(radialLateral)))/b;
   else longScale=Math.log1p(2*b/(afterSide+end-b))/b;
  }
- const latPull=-lateral*sideScale;
- const longWindPull=-longitudinal*longScale;
+ const latPull=count(-lateral*sideScale);
+ const longWindPull=count(-longitudinal*longScale);
  const longPull=longWindPull-elevationRings;
  // Convert the signed elevation rings at the wind endpoint back to distance
  // before counting rings along the shortcut to the same target.
@@ -268,7 +288,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const directScale=dynamic?straightPullScale(radialLateral,k*backRings):1;
  const singleScale=!dynamic?1:useDriverPath&&directScale!==null
   ?driverPathScale(widthAt,distance,start,radialLateral,k*backRings):directScale;
- const singleRings=singleScale!==null&&Number.isFinite(singleMagnitude*singleScale) ? singleMagnitude*singleScale : null;
+ const singleRings=singleScale!==null&&Number.isFinite(singleMagnitude*singleScale) ? count(singleMagnitude*singleScale) : null;
  const singleBearing=singleRings ? normalize(Math.atan2(-lateral,-backRings)*180/Math.PI) : null;
  const flatCarryFactor=proportional?1+k*baseline*alongWind:1;
  let flatMagnitude=flatCarryFactor<=0?null:
@@ -277,7 +297,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ?normalize(Math.atan2(-crosswind,-alongWind)*180/Math.PI):null;
  let flatDynamicRings=null;
  if(recalculate){
-  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true});
+  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true,freshPullStart});
   flatMagnitude=flat?flat.combinedRings??null:q;
   flatDynamicRings=flat?flat.singleRings??null:singleRings;
  }else if(fresh){
@@ -301,6 +321,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ...(linearFresh?{flatPullBearing,flatMagnitude}:{}),
   ...(proportional?{carryRatio,adjustedAim:distance/carryFactor}:{}),
   ...(recalculate?{effectiveWind}:{}),
+  ...(countBands?{startingYellowRadius:start*yellowRadiusRatio,startingOuterRingWidth:start*outerRingWidthRatio}:{}),
   ...(solveHeadwind?{adjustedAim:distance-longitudinal*start,solvedDistance,
    headwindLossYards:(geometricCarryRings-longitudinal)*start}:{}),originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
  } : {};
