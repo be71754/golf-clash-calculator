@@ -2,7 +2,7 @@ import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultipl
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
-const defaults=()=>({longIronCalibration:2,ringAnchorsVersion:2,dynamic:true,sensitivity:0,precision:2,balls:[0,3,5,7,10,13],
+const defaults=()=>({longIronCalibration:2,ringAnchorsVersion:3,dynamic:true,sensitivity:0,precision:2,balls:[0,3,5,7,10,13],
  model:Object.fromEntries(keys.map(k=>[k,categories[k].slice(2)]))});
 const types=['Star','Tri','Shield'];
 const emptyPerks=()=>types.map(()=>({name:'',effects:{}}));
@@ -70,25 +70,24 @@ function applyCalibration(state){
   settings.carryDriftRates[2]=oldDrift===oldDefault?carryDriftDefaults[2]:perMph*(100/150);
   settings.driftPercent=true;
  }
- if(settings.ringAnchorsVersion!==2){
-  const previous={drivers:[.25,.001666666],woods:[.209,.00139],longirons:[.1919,.001395],shortirons:[.1397,.000875],wedges:[.137,.001033]};
-  const priorWorkbook={
-   drivers:[2850/(92*240),(285-196)/(920*240)],
-   woods:[2280/(92*180),(228-112)/(920*180)],
-   longirons:[1710/(92*135),(171-63)/(920*135)],
-   shortirons:[1140/(92*90),(114-42)/(920*90)],
-   wedges:[570/(92*45),(57-14)/(920*45)]
+ if(settings.ringAnchorsVersion!==3){
+  const previous={
+   drivers:[.25,.001666666,196,285,240],
+   woods:[.209,.00139,112,228,180],
+   longirons:[.1919,.001395,63,171,135],
+   shortirons:[.1397,.000875,42,114,90],
+   wedges:[.137,.001033,14,57,45]
   };
-  for(const [key,[intercept,coefficient]] of Object.entries(previous)){
+  for(const [key,[intercept,coefficient,at100,at0,max]] of Object.entries(previous)){
    const model=settings.model[key];
-   const [priorIntercept,priorCoefficient]=priorWorkbook[key];
-   if((model[1]===intercept&&model[2]===coefficient)||
-      (model[1]===priorIntercept&&model[2]===priorCoefficient)){
+   const usesPriorDefault=(model[1]===intercept&&model[2]===coefficient)||
+    [90,92].some(d=>model[1]===at0*10/(d*max)&&model[2]===(at0-at100)/(d*10*max));
+   if(usesPriorDefault){
     model[1]=categories[key][3];
     model[2]=categories[key][4];
    }
   }
-  settings.ringAnchorsVersion=2;
+  settings.ringAnchorsVersion=3;
  }
  if(settings.longIronCalibration!==2){
   const longIron=settings.model.longirons;

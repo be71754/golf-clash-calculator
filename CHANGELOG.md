@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.44
+
+Use the revised workbook's driver, wood, long iron, short iron and wedge ring anchors. Saved factory defaults migrate to the new values.
+
 ## V1.4.43
 
 Fresh 4 counts yellow and outer rings separately for driver through wedge. Choose a bullseye or near-yellow-edge start.

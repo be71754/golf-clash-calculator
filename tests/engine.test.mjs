@@ -344,21 +344,26 @@ test('Fresh recovery reduces wind rings by 25% and retains wider physical rings'
  }
 });
 
-test('Workbook outer-ring widths match all twenty anchor values',()=>{
+test('Workbook average, outer and yellow widths match all twenty revised anchors',()=>{
  const anchors=[
-  ['drivers',140,196,213.75,285],
-  ['woods',84,112,171,228],
-  ['longirons',42,63,114,171],
-  ['shortirons',21,42,57,114],
-  ['wedges',0,14,0,57]
+  ['drivers',153.18,204.24,408.48,544.64],
+  ['woods',82.8,110.4,165.6,220.8],
+  ['longirons',41.4,62.1,110.4,165.6],
+  ['shortirons',20.7,41.4,55.2,110.4],
+  ['wedges',0,13.8,0,55.2]
  ];
  for(const [category,min100,max100,min0,max0] of anchors){
   const [,min,reference,intercept,coefficient]=categories[category];
-  const shot={category,reference,intercept,coefficient,fresh:true};
-  near(run({...shot,distance:min}).start,min100/90);
-  near(run({...shot,distance:reference}).start,max100/90);
-  near(run({...shot,distance:min,accuracy:0}).start,min0/90);
-  near(run({...shot,distance:reference,accuracy:0}).start,max0/90);
+  const shot={category,reference,intercept,coefficient,fresh:true,freshRecalculateWind:true,freshPullStart:'bullseye',wind:0};
+  for(const [distance,accuracy,numerator] of [
+   [min,100,min100],[reference,100,max100],[min,0,min0],[reference,0,max0],
+   [(min+reference)/2,50,(min100+max100+min0+max0)/4]
+  ]){
+   const result=run({...shot,distance,accuracy});
+   near(result.start,numerator/90);
+   near(result.startingOuterRingWidth,numerator/92);
+   near(result.startingYellowRadius,numerator*10/(9*92));
+  }
  }
 });
 
@@ -367,7 +372,7 @@ test('Driver resizes rings along the workbook distance slope',()=>{
  const [,,reference,intercept,coefficient]=categories[category];
  const shot={category,reference,intercept,coefficient,distance:210,fresh:true,dynamic:true};
  const r=run(shot);
- const start=168/90, slope=(196-140)/(90*60);
+ const start=178.71/90, slope=(204.24-153.18)/(90*60);
  const displacement=r.baseline*start;
  near(r.end,start-displacement*slope);
  near(r.singleRings,-Math.log1p(-displacement*slope/start)/slope,1e-7);
@@ -379,8 +384,8 @@ const freshWood={fresh:true,category:'woods',reference:woodReference,intercept:w
 
 test('Fresh reproduces the two measured wood hang-time cases',()=>{
  for(const [distance,flat,downhill,width,carry,rings] of [
-  [135,3.60,3.74,.933333333,5.25,5.625],
-  [179,4.37,4.53,1.237530864,6.553775744,5.295848436]
+  [135,3.60,3.74,.92,5.25,5.706521739],
+  [179,4.37,4.53,1.219851852,6.553775744,5.372599741]
  ]){
   const elevation=(downhill-flat)/flat;
   const r=run({...freshWood,distance,wind:0,freshElevation:elevation});
@@ -520,7 +525,7 @@ test('Reference wood at 135° brackets the dynamically integrated flat pull',()=
  const flat=run(shot);
  const down=run({...shot,freshElevation:.02});
  const up=run({...shot,freshElevation:-.02});
- near(down.start,112/90);
+ near(down.start,110.4/90);
  near(down.baseline,10);
  near(down.geometricCarryRings,3.6/down.start);
  assert.ok(down.singleRings>flat.singleRings);
@@ -584,7 +589,7 @@ test('Signed ring offsets invert the changing width from either club boundary',(
  assert.equal(distanceFromRingOffset({...shot,min:0,rings:15}),null);
  near(distanceFromRingOffset({...shot,min:0,rings:-15}),full*Math.exp(-15*k));
  const driver={category:'drivers',min:160,full:240,accuracy:100,intercept:categories.drivers[3],coefficient:categories.drivers[4]};
- const to180=Math.log(180/160)/(140/90/180);
+ const to180=Math.log(180/160)/(153.18/90/180);
  near(distanceFromRingOffset({...driver,rings:to180}),180);
  assert.ok(distanceFromRingOffset({...driver,rings:to180+5})>180);
 });
@@ -768,9 +773,9 @@ test('Fresh 4 adds elevation points to nonzero wind before trig and solving',()=
  near(head.effectiveWind,22);
  near(tail.effectiveWind,22);
  near(head.appliedCarryYards,5.1);
- near(head.headwindLossYards,5.16967578);
- near(head.singleRings,22.02347851);
- near(tail.singleRings,22.62185821);
+ near(head.headwindLossYards,5.08770476);
+ near(head.singleRings,21.99619624);
+ near(tail.singleRings,22.64413639);
  const uphill=run({...shot,angle:180,wind:1,freshElevation:-.03});
  near(uphill.effectiveWind,0);
  near(uphill.adjustedWindRings,0);

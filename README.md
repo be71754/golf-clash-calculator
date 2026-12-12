@@ -12,7 +12,7 @@ Select Experimental · Checkpoint Challenge under Baseline model. Tap a category
 
 ## Ring-size data
 
-Driver, wood, long iron, short iron and wedge use the supplied v28 workbook’s Calculator!E10:E13 values for each category, divided by 10. Those cells look up the Club Anchors target numerators and divide them by 9, so the equivalent calculation uses the stored numerators divided by 90. The driver interpolates its minimum and maximum widths and scales proportionally below the minimum. Rough iron and sand wedge retain their existing coefficients. This update migrates saved default coefficients while preserving custom coefficient pairs. The app retains its current power-ball distances and wind logic.
+Driver, wood, long iron, short iron and wedge use the revised v28 workbook (`golf_clash_wind_model_v28_all_anchors_updated(1).xlsx`)’s Calculator!E10:E13 values for each category, divided by 10. Those cells look up the Club Anchors target numerators and divide them by 9, so the equivalent calculation uses the stored numerators divided by 90. The driver interpolates its minimum and maximum widths and scales proportionally below the minimum. Rough iron and sand wedge retain their existing coefficients. This update migrates saved default coefficients while preserving custom coefficient pairs. The app retains its current power-ball distances and wind logic.
 
 ## Fresh
 

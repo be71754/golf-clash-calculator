@@ -1,14 +1,19 @@
-// Calculator!E10:E13 returns these target numerators divided by 9. Divide by 10 again for one ring.
-const driverAnchors={min:180,max:240,at100:[140,196],at0:[213.75,285]};
-const driverIntercept=2850/(90*240);
-const driverCoefficient=(285-196)/(900*240);
+// Club Anchors numerators from the revised workbook. Calculator!E10:E13
+// divides by 9 to get the target diameter, then one average ring is 1/10 of it.
+const driverAnchors={min:180,max:240,at100:[153.18,204.24],at0:[408.48,544.64]};
+function ringCoefficients(max,at100,at0){
+ return [at0*10/(90*max),(at0-at100)/(900*max)];
+}
 
 export const categories = {
- drivers:['Driver',180,240,driverIntercept,driverCoefficient], woods:['Wood',135,180,2280/(90*180),(228-112)/(900*180)],
- longirons:['Long iron',90,135,1710/(90*135),(171-63)/(900*135)], shortirons:['Short iron',45,90,1140/(90*90),(114-42)/(900*90)],
- wedges:['Wedge',0,45,570/(90*45),(57-14)/(900*45)], roughirons:['Rough iron',0,135,.2988,.00159],
+ drivers:['Driver',180,240,...ringCoefficients(240,204.24,544.64)],
+ woods:['Wood',135,180,...ringCoefficients(180,110.4,220.8)],
+ longirons:['Long iron',90,135,...ringCoefficients(135,62.1,165.6)],
+ shortirons:['Short iron',45,90,...ringCoefficients(90,41.4,110.4)],
+ wedges:['Wedge',0,45,...ringCoefficients(45,13.8,55.2)], roughirons:['Rough iron',0,135,.2988,.00159],
  sandwedges:['Sand wedge',0,120,.3339,.00175]
 };
+const [, , ,driverIntercept,driverCoefficient]=categories.drivers;
 const isRecoveryClub=category=>category==='roughirons'||category==='sandwedges';
 const lieRingScale=(category,fresh)=>fresh&&isRecoveryClub(category)?1.25:1;
 export function referenceWindPerRing(category) {
