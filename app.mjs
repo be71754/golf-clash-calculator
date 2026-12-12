@@ -110,7 +110,7 @@ function clubInfo(key){
  const accuracy=effectiveStat(bag,key,x,'accuracy');
  const [,intercept,coefficient]=s.settings.model[key];
  const ringAim=x.ringOffset===undefined?null:distanceFromRingOffset({
-  rings:x.ringOffset,min,full,accuracy,category:key,intercept,coefficient,fresh:s.settings.freshMode
+  rings:x.ringOffset,min,full,accuracy,category:key,intercept,coefficient,fresh:s.settings.freshMode,freshRecalculateWind:s.settings.freshRecalculateWind
  });
  return {name:c.name,accuracy,min,full,ringAim,
   selected:ringAim??x.yards??(min+(full-min)*s.pct/100)};
@@ -370,6 +370,7 @@ function render(){
  if(freshMode){
   const breakdown=[
    ['Aiming distance',c.selected,' yd'],
+   ['Effective accuracy',c.accuracy,''],
    ...(r.solvedDistance!=null?[
     ['Adjusted aim along shot line',r.adjustedAim,' yd'],
     ['Wind-only solved distance from tee',r.solvedDistance,' yd'],

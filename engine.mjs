@@ -42,19 +42,26 @@ function straightPullScale(side,back){
  return Math.log1p(2*length/gap)/length;
 }
 
-function driverWidth(yards,accuracy){
+function widthAtAccuracy(at100,lossPerPoint,accuracy,extendAccuracy){
+ const loss=(accuracy-100)*lossPerPoint;
+ // Continue from the workbook slope at 100 while keeping widths positive.
+ return extendAccuracy&&accuracy>100?at100/(1+loss/at100):at100-loss;
+}
+
+function driverWidth(yards,accuracy,extendAccuracy=false){
  const {min,max,at100,at0}=driverAnchors;
- const atMin=at0[0]+accuracy/100*(at100[0]-at0[0]);
- const atMax=at0[1]+accuracy/100*(at100[1]-at0[1]);
+ const atMin=widthAtAccuracy(at100[0],(at0[0]-at100[0])/100,accuracy,extendAccuracy);
+ const atMax=widthAtAccuracy(at100[1],(at0[1]-at100[1])/100,accuracy,extendAccuracy);
  if(yards<min)return atMin*yards/min/90;
  return (atMin+(atMax-atMin)*(yards-min)/(max-min))/90;
 }
 
-export function distanceFromRingOffset({rings,min,full,accuracy,category,intercept,coefficient,fresh=false}){
+export function distanceFromRingOffset({rings,min,full,accuracy,category,intercept,coefficient,fresh=false,freshRecalculateWind=false}){
  if(![rings,min,full,accuracy,intercept,coefficient].every(Number.isFinite)||min<0||full<min)return null;
  const anchored=category==='drivers'&&intercept===driverIntercept&&coefficient===driverCoefficient;
- const rate=(intercept-coefficient*accuracy)/10*lieRingScale(category,fresh);
- const widthAt=yards=>anchored?driverWidth(yards,accuracy):rate*yards;
+ const extendAccuracy=fresh&&freshRecalculateWind;
+ const rate=widthAtAccuracy(intercept-100*coefficient,coefficient,accuracy,extendAccuracy)/10*lieRingScale(category,fresh);
+ const widthAt=yards=>anchored?driverWidth(yards,accuracy,extendAccuracy):rate*yards;
  let aim=rings<0?full:min;
  if(rings===0||min===full)return aim;
  const bounds=[min,full];
@@ -127,8 +134,9 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  if(carryDrift && ringCalibration && ![headMultiplier,tailMultiplier,calibratedRingsPerMph].every(rate=>Number.isFinite(rate)&&rate>=0))
   return fail('Check Carry & Drift calibration');
  const anchoredDriver=category==='drivers'&&intercept===driverIntercept&&coefficient===driverCoefficient;
- const widthAt=yards=>driverWidth(yards,accuracy);
- const nominalRingRate=(intercept-coefficient*accuracy)/10;
+ const recalculate=fresh&&freshRecalculateWind;
+ const widthAt=yards=>driverWidth(yards,accuracy,recalculate);
+ const nominalRingRate=widthAtAccuracy(intercept-100*coefficient,coefficient,accuracy,recalculate)/10;
  const ringRate=nominalRingRate*lieRingScale(category,fresh);
  const start=anchoredDriver?widthAt(distance):ringRate*distance;
  const k=anchoredDriver&&distance>0?start/distance:ringRate;
@@ -140,7 +148,6 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const windRingScale=fresh&&isRecoveryClub(category)?0.75:1;
  const multiplier=fullBaseline && distance>0 ? 1 : distance/reference;
  const baseline=wind/(fullBaseline ? 1 : mphPerRing)/divisor*multiplier*windRingScale;
- const recalculate=fresh&&freshRecalculateWind;
  if(recalculate&&freshPullStart!==null&&!freshPullStarts.includes(freshPullStart))return fail('Check ring pull start');
  const countBands=recalculate&&freshPullStart!==null&&Object.hasOwn(categories,category)&&!isRecoveryClub(category);
  const count=referenceRings=>referenceRings===null||!countBands?referenceRings:countVisibleRings(referenceRings,freshPullStart);
@@ -219,7 +226,8 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  if(solveHeadwind){
   let lower=0,upper=Infinity,converged=false;
   for(let i=0;i<256;i++){
-   const candidate=calculate({...freshInputs,distance:solvedDistance,wind:effectiveWind,geometricCarryCoefficient:0,elevation:0,dynamic:false});
+   // Solve in yards. Accuracy only changes the units used to count those yards.
+   const candidate=calculate({...freshInputs,accuracy:Math.min(accuracy,100),distance:solvedDistance,wind:effectiveWind,geometricCarryCoefficient:0,elevation:0,dynamic:false});
    if(candidate.error)break;
    const sideYards=candidate.combinedLateral*candidate.start;
    const carryYards=candidate.combinedLongitudinal*candidate.start;

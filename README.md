@@ -111,7 +111,7 @@ Publish the root of the main branch with GitHub Settings → Pages → Deploy fr
 
 Select Perks on a bag and enter the name and signed changes shown on your perk card. Each of the three slots (Star, Tri and Shield) can affect multiple club categories. Switch the category or slot before saving to enter more effects. Clear this slot unequips a perk. Bonuses and penalties add in stat units and effective stats floor at zero. Power and accuracy feed the wind model. Other stats appear in Edit club. Manual overrides represent final stats and take precedence over perk adjustments. Existing bags and backups load with empty slots.
 
-Accuracy above 100 extrapolates the experimental ring-width equation. If its predicted width becomes nonpositive, the calculator displays an out-of-model message. No level-specific perk values are prefilled. Source: [Golf Clash perk types](https://playdemic.helpshift.com/hc/en/6-golf-clash/faq/1478-what-are-perks-in-golf-clash/).
+Above 100 accuracy, Fresh 4 uses a positive, diminishing-width extension of the workbook’s ring-width curve. It matches the workbook slope at 100. The workbook supplies anchors at 0 and 100, so the extension above 100 is an estimate. Other models extrapolate linearly and display an out-of-model message when the predicted width becomes nonpositive. No level-specific perk values are prefilled. Source: [Golf Clash perk types](https://playdemic.helpshift.com/hc/en/6-golf-clash/faq/1478-what-are-perks-in-golf-clash/).
 
 B is reference MPH per ring at 100 accuracy. Rough irons use 2 from player calibration. Sand wedges provisionally use 2. The B52 uses a fixed 1 MPH per ring. Other long irons and remaining categories default to 1. Adjust B independently per category in Settings.
 

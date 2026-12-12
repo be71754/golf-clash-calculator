@@ -816,3 +816,40 @@ test('Fresh 4 changes ring counts without shifting the physical target',()=>{
   assert.deepEqual(run({...recovery,freshPullStart:'yellow-edge'}),run(recovery));
  }
 });
+
+test('Fresh 4 shrinks rings above 100 without changing physical wind displacement',()=>{
+ for(const [category,[,,reference,intercept,coefficient]] of Object.entries(categories)){
+  for(const angle of [0,90,135,180]){
+   const shot={category,reference,intercept,coefficient,distance:reference,angle,wind:10,
+    fresh:true,freshRecalculateWind:true,freshPullStart:'yellow-edge',freshElevation:.02,dynamic:true};
+   const base=run(shot);
+   let previous=base;
+   for(const accuracy of [101,110,120,160,200,300]){
+    const r=run({...shot,accuracy});
+    assert.equal(r.error,undefined);
+    assert.ok(r.start>0&&r.start<previous.start);
+    assert.ok(r.singleRings>previous.singleRings);
+    near(r.combinedLateral*r.start,base.combinedLateral*base.start);
+    near(r.combinedLongitudinal*r.start,base.combinedLongitudinal*base.start);
+    if(r.startingYellowRadius!==undefined){
+     assert.ok(r.startingYellowRadius<previous.startingYellowRadius);
+     assert.ok(r.startingOuterRingWidth<previous.startingOuterRingWidth);
+    }
+    previous=r;
+   }
+  }
+ }
+});
+
+test('Fresh 4 uses its above-100 ring widths when setting aim by ring offset',()=>{
+ for(const category of ['drivers','woods','roughirons']){
+  const [,min,full,intercept,coefficient]=categories[category];
+  const input={category,min,full,intercept,coefficient,fresh:true,freshRecalculateWind:true,rings:-5};
+  let previous=distanceFromRingOffset({...input,accuracy:100});
+  for(const accuracy of [110,120,160,200,300]){
+   const aim=distanceFromRingOffset({...input,accuracy});
+   assert.ok(aim>previous&&aim<full);
+   previous=aim;
+  }
+ }
+});

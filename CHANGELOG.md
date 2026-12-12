@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.45
+
+Fresh 4 keeps ring widths positive and decreasing above 100 accuracy, including when setting aim by ring offset.
+
 ## V1.4.44
 
 Use the revised workbook's driver, wood, long iron, short iron and wedge ring anchors. Saved factory defaults migrate to the new values.
