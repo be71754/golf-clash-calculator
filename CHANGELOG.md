@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.46
+
+Use the 100-accuracy ring width to convert lateral displacement to curl in every Fresh mode, including the landing-angle and bounce-wind components.
+
 ## V1.4.45
 
 Fresh 4 keeps ring widths positive and decreasing above 100 accuracy, including when setting aim by ring offset.

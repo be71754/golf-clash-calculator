@@ -330,6 +330,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   distance,freshElevation,hangTimeMultiplier,geometricCarryCoefficient,theoreticalCarryYards,
   appliedCarryYards,geometricCarryRings,extraWindRings:recalculate?adjustedWindRings-baseline:baseline*freshElevation,
   adjustedWindRings,headwindElevationCorrection,flatDynamicRings,
+  curlReferenceWidth:referenceWidthRate/10*distance*lieRingScale(category,fresh),
   incrementalRings:flatDynamicRings===null||singleRings===null?null:singleRings-flatDynamicRings,combinedLateral:lateral,combinedLongitudinal:longitudinal,combinedRings:q,
   ...(linearFresh?{flatPullBearing,flatMagnitude}:{}),
   ...(proportional?{carryRatio,adjustedAim:distance/carryFactor}:{}),
@@ -361,10 +362,11 @@ export function validSecondaryCurlSettings(settings){
    !Object.hasOwn(settings,key)||Number.isFinite(settings[key])&&settings[key]>=min&&settings[key]<=max);
 }
 
-export function secondaryWind({distance,windRings,ringWidth,angle,settings=secondaryCurlDefaults,
+export function secondaryWind({distance,windRings,ringWidth,curlReferenceWidth=ringWidth,angle,settings=secondaryCurlDefaults,
  method='curl',appliedSpin=null,appliedSidespin=null,linearWind=false}){
- if(![distance,windRings,ringWidth,angle].every(Number.isFinite)||distance<0||
-  windRings<0||ringWidth<0||(distance>0&&ringWidth===0)||!validSecondaryCurlSettings(settings)||
+ if(![distance,windRings,ringWidth,curlReferenceWidth,angle].every(Number.isFinite)||distance<0||
+  windRings<0||ringWidth<0||curlReferenceWidth<0||
+  (distance>0&&(ringWidth===0||curlReferenceWidth===0))||!validSecondaryCurlSettings(settings)||
   !secondaryLateralMethods.includes(method)||
   (appliedSpin!==null&&!Number.isFinite(appliedSpin))||
   (appliedSidespin!==null&&!Number.isFinite(appliedSidespin)))return null;
@@ -405,7 +407,7 @@ export function secondaryWind({distance,windRings,ringWidth,angle,settings=secon
  const recommendedSidespin=method==='sidespin'?requiredSidespin:actualSidespin;
  const appliedSidespinDisplacement=actualSidespin*sidespinWidth;
  const remainingLateralDisplacement=totalDeviation+appliedSidespinDisplacement;
- const curlWidth=ringWidth*p.curlRingsPerUnit;
+ const curlWidth=curlReferenceWidth*p.curlRingsPerUnit;
  const landingCurl=landingDeviation===0?0:-landingDeviation/curlWidth;
  const bounceCurl=airborneDeviation===0?0:-airborneDeviation/curlWidth;
  const requiredCurl=method==='sidespin'||remainingLateralDisplacement===0?0:

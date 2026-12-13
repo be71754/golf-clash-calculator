@@ -231,7 +231,7 @@ const header=$('rows').closest('table').tHead.rows[0];
 const standardColumns=Array.from(header.cells,cell=>cell.textContent);
 const compactColumns=['Club','Accuracy','Pull rings','Top/Back','Side'];
 function secondaryForRow(key,distance,pull){
- return secondaryWind({distance,windRings:pull.adjustedWindRings,ringWidth:pull.start,angle:s.angle,
+ return secondaryWind({distance,windRings:pull.adjustedWindRings,ringWidth:pull.start,curlReferenceWidth:pull.curlReferenceWidth,angle:s.angle,
   method:s.secondaryMethod??'curl',linearWind:s.settings.freshLinearWind&&!s.settings.freshRecalculateWind,settings:s.settings.secondaryCurl,
   ...(key===s.key?{appliedSpin:s.appliedSpin??null,appliedSidespin:s.appliedSide??null}:{})
  });
@@ -517,7 +517,7 @@ function settings(p=structuredClone(s.settings)){
   topspinConversion:'Fresh topspin · rings per bar',
   backspinConversion:'Fresh backspin · rings per bar',
   sidespinConversion:'Fresh sidespin · rings per bar',
-  curlRingsPerUnit:'Fresh curl conversion · rings per unit'
+  curlRingsPerUnit:'Fresh curl conversion · 100-accuracy rings per unit'
  };
  const curlFields=Object.entries(secondaryCalibration).map(([key,[,min,max,step]])=>{
   const input=field(curlLabels[key],'number',curlSettings[key]);

@@ -853,3 +853,35 @@ test('Fresh 4 uses its above-100 ring widths when setting aim by ring offset',()
   }
  }
 });
+
+test('Fresh curl uses the category width at 100 accuracy at the same aim',()=>{
+ for(const [category,[,,reference,intercept,coefficient]] of Object.entries(categories)){
+  for(const mode of [{},{freshLinearWind:true},{freshLinearWind:true,freshProportionalAim:true},{freshRecalculateWind:true}]){
+   const shot={category,reference,intercept,coefficient,distance:reference*.82,fresh:true,angle:45,...mode};
+   const corrections=pull=>secondaryWind({
+    distance:shot.distance,angle:shot.angle,windRings:pull.adjustedWindRings,ringWidth:pull.start,
+    curlReferenceWidth:pull.curlReferenceWidth,linearWind:mode.freshLinearWind
+   });
+   const at100=run(shot), expected=corrections(at100);
+   for(const accuracy of mode.freshRecalculateWind?[0,75,100,120,200]:[0,75,100,120]){
+    const pull=run({...shot,accuracy});
+    near(pull.curlReferenceWidth,at100.start);
+    const spin=corrections(pull);
+    near(spin.requiredCurl,expected.requiredCurl);
+    near(spin.landingCurl,expected.landingCurl);
+    near(spin.bounceCurl,expected.bounceCurl);
+    near(spin.requiredSidespin*pull.start,expected.requiredSidespin*at100.start);
+   }
+  }
+ }
+});
+
+test('Combined mode converts the drift remaining after sidespin using the fixed curl width',()=>{
+ const shot={distance:180,windRings:12,ringWidth:1,curlReferenceWidth:2,angle:90};
+ const spin=secondaryWind({...shot,method:'combined',appliedSidespin:-1,settings:{curlRingsPerUnit:1.5}});
+ near(spin.appliedSidespinDisplacement,-2);
+ near(spin.requiredCurl,-(spin.totalDeviation-2)/3);
+ near(spin.landingCurl+spin.bounceCurl,-spin.totalDeviation/3);
+ near(spin.remainingLateralError,0);
+ assert.equal(secondaryWind({...shot,curlReferenceWidth:0}),null);
+});
