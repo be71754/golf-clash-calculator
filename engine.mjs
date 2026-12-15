@@ -172,8 +172,9 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   if(!Number.isFinite(carrySpin)||Math.abs(carrySpin)>secondarySpinLimits.longitudinal)
    return fail('Check applied spin');
  }
+ const backspinRate=alongWind>0?0.5:1;
  const spinReferenceRings=effectiveWind===0||distance===0?0:
-  carrySpin>0?carrySpin*0.5*Math.abs(alongWind):-carrySpin*alongWind;
+  carrySpin>0?carrySpin*0.5*Math.abs(alongWind):-carrySpin*alongWind*backspinRate;
  const spinCarryYards=spinReferenceRings*curlReferenceWidth;
  const spinCarryRings=start>0?spinCarryYards/start:0;
  let lateral=adjustedWindRings*crosswind;

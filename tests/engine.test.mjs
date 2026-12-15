@@ -888,13 +888,15 @@ test('Combined mode converts the drift remaining after sidespin using the fixed 
 
 test('Fresh 4 applies signed spin carry in 100-accuracy rings before dynamic sizing',()=>{
  const shot={...freshWood,freshRecalculateWind:true,appliedSpin:-4};
- near(run(shot).singleRings,14);
+ near(run(shot).singleRings,12);
+ near(run(shot).spinReferenceRings,2);
+ near(run({...shot,angle:315}).spinReferenceRings,Math.SQRT2);
  near(run({...shot,appliedSpin:4}).singleRings,12);
  for(const angle of [90,270])near(run({...shot,angle}).singleRings,10);
  near(run({...shot,wind:0}).singleRings,0);
  const quarter=run({...shot,angle:45});
- near(quarter.singleRings,Math.sqrt(148));
- near(quarter.singleBearing,215.53767779);
+ near(quarter.singleRings,Math.sqrt(122));
+ near(quarter.singleBearing,219.80557109);
  near(run({...shot,angle:45,accuracy:60}).spinCarryYards,quarter.spinCarryYards);
  near(run({...shot,angle:45,wind:20}).spinCarryYards,quarter.spinCarryYards);
  near(run({...shot,angle:45,appliedSpin:null}).carrySpin,-4.8/Math.SQRT2);

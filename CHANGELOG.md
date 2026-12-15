@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.50
+
+Fresh 4 adds half a 100-accuracy ring of carry per backspin bar in direct tailwind, scaled by cosine for quartering tailwinds.
+
 ## V1.4.49
 
 Show the total spin-adjusted Fresh 4 pull in the result card and beside the applied spin controls. Keep carry yards in the breakdown.
