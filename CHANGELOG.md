@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.49
+
+Show the total spin-adjusted Fresh 4 pull in the result card and beside the applied spin controls. Keep carry yards in the breakdown.
+
 ## V1.4.48
 
 Fresh 4 starts from zero applied spin. Auto spin is opt-in. The pull summary shows the applied bars and signed carry in yards.

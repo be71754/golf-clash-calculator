@@ -286,6 +286,12 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert start.is_visible()
  assert start.input_value()=='bullseye'
  bullseye=page.locator('#singleMove').inner_text()
+ change('appliedSpin',4)
+ total=page.locator('#singleMove').inner_text()
+ assert 'Total pull with spin' in total
+ assert page.locator('#spinPullTotal').inner_text()==total
+ change('appliedSpin',0)
+ assert page.locator('#singleMove').inner_text()==bullseye
  start.select_option('yellow-edge')
  assert page.locator('#singleMove').inner_text()!=bullseye
  page.reload()

@@ -375,12 +375,17 @@ function render(){
  $('singleArrow').style.transform=r.singleBearing==null?'':'rotate('+r.singleBearing+'deg)';
  $('wa').style.transform='rotate('+s.angle+'deg)';
  $('pullSummary').textContent=r.error??('1. '+axis(r.latPull,'left','right')+' · 2. '+axis(r.longPull,'toward tee','toward hole'));
- $('singleMove').textContent=r.error?'':'Single pull · '+singlePullText(r);
+ const hasSpin=r.carrySpin!=null&&r.carrySpin!==0;
+ const move=hasSpin?'Total pull with spin · '+singlePullText(r):'Single pull · '+singlePullText(r);
+ $('singleMove').textContent=r.error?'':move;
+ $('singleMove').style.fontWeight=hasSpin?'bold':'';
+ $('spinPullTotal').hidden=!s.settings.freshRecalculateWind;
+ $('spinPullTotal').textContent=r.error??move;
  $('carrySpinSummary').hidden=r.carrySpin==null;
  if(r.carrySpin!=null){
   const type=r.carrySpin>0?'topspin':'backspin';
-  $('carrySpinSummary').textContent=r.carrySpin===0?'No spin applied':
-   (s.autoCarrySpin&&s.appliedSpin==null?'Auto · ':'')+fmt(Math.abs(r.carrySpin))+' '+type+' · carry '+(r.spinCarryYards>0?'+':'')+fmt(r.spinCarryYards)+' yd';
+  $('carrySpinSummary').textContent=hasSpin?
+   'Includes '+fmt(Math.abs(r.carrySpin))+' bars of '+type:'No spin applied';
  }
  $('freshAngleChange').hidden=!freshMode;
  const angleChange=r.delta==null?'':(r.delta>0?'+':'')+fmt(r.delta)+'° from normal pull';
