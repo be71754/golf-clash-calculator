@@ -917,3 +917,21 @@ test('Fresh 4 solves headwind with spin once and updates both curl components',(
   near(curl(back).requiredSpin,curl(flat).requiredSpin);
  }
 });
+
+test('Fresh 4 tailwind topspin adds to the no-spin pull at each bar',()=>{
+ for(const [category,[,,reference,intercept,coefficient]] of Object.entries(categories)){
+  for(const freshPullStart of ['bullseye','yellow-edge']){
+   for(const angle of [0,45,315]){
+    const shot={category,reference,intercept,coefficient,angle,distance:reference,accuracy:85,
+     fresh:true,freshRecalculateWind:true,freshPullStart,dynamic:true};
+    let previous=run({...shot,appliedSpin:0});
+    for(let appliedSpin=1;appliedSpin<=9;appliedSpin++){
+     const result=run({...shot,appliedSpin});
+     assert.ok(result.singleRings>previous.singleRings);
+     near(result.spinReferenceRings,0.5*appliedSpin*Math.cos(angle*Math.PI/180));
+     previous=result;
+    }
+   }
+  }
+ }
+});

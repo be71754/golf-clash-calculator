@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.48
+
+Fresh 4 starts from zero applied spin. Auto spin is opt-in. The pull summary shows the applied bars and signed carry in yards.
+
 ## V1.4.47
 
 Fresh 4 includes applied top/backspin in the first landing, headwind solution, pull angle and dynamic ring counts. Curl uses the revised aim and lateral drift.

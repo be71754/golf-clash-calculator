@@ -18,7 +18,7 @@ function effectiveStat(bag,key,slot,stat,manual=true){
 }
 const freshClub=()=>({club:1,level:1,overrides:{},min:null,yards:null});
 const freshSet=()=>Object.fromEntries(keys.map(k=>[k,freshClub()]));
-const shotDefaults={wind:0,angle:0,elevation:0,freshElevation:0,ball:0,pct:100,secondaryMethod:'curl',appliedSpin:null,appliedSide:null};
+const shotDefaults={wind:0,angle:0,elevation:0,freshElevation:0,ball:0,pct:100,secondaryMethod:'curl',autoCarrySpin:false,appliedSpin:null,appliedSide:null};
 const fresh=()=>({version:1,bag:0,key:'drivers',...shotDefaults,settings:defaults(),
  challenge:freshSet(),bags:Array.from({length:5},freshSet)});
 const bounded=(v,min,max=Infinity)=>Number.isFinite(v)&&v>=min&&v<=max;
@@ -29,6 +29,7 @@ function valid(s){
   return s.version===1&&integer(s.bag,0,4)&&keys.includes(s.key)&&bounded(s.wind,0)&&bounded(s.angle,0,360)&&integer(s.ball,0,5)&&integer(s.elevation,-50,100)&&bounded(s.pct,0,100)&&
   (s.freshElevation===undefined||integer(s.freshElevation*2,-2*maxFreshElevationPercent,2*maxFreshElevationPercent))&&
   (s.secondaryMethod===undefined||secondaryLateralMethods.includes(s.secondaryMethod))&&
+  (s.autoCarrySpin===undefined||typeof s.autoCarrySpin==='boolean')&&
   (s.appliedSpin==null||bounded(s.appliedSpin,-secondarySpinLimits.longitudinal,secondarySpinLimits.longitudinal))&&
   (s.appliedSide==null||bounded(s.appliedSide,-secondarySpinLimits.lateral,secondarySpinLimits.lateral))&&
   (p.secondaryCurl===undefined||validSecondaryCurlSettings(p.secondaryCurl))&&
@@ -145,10 +146,14 @@ function pullCell(cell,r,distance){
  cell.append(step,single);
  cell.title=r.error??(fmt(distance)+' yd · first '+axis(r.latPull,'left','right')+' · then '+axis(r.longPull,'toward tee','toward hole')+' · single '+singlePullText(r));
 }
+function appliedSpinFor(key){
+ if(key===s.key&&s.appliedSpin!=null)return s.appliedSpin;
+ return s.settings.freshRecalculateWind&&!s.autoCarrySpin?0:null;
+}
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
  const carryDrift=s.settings.carryDriftMode?(s.settings.carryDriftRates??carryDriftDefaults):undefined;
- return calculate({carryDrift,appliedSpin:key===s.key?s.appliedSpin??null:null,spinSettings:s.settings.secondaryCurl,
+ return calculate({carryDrift,appliedSpin:appliedSpinFor(key),spinSettings:s.settings.secondaryCurl,
   fresh:s.settings.freshMode,freshLinearWind:s.settings.freshLinearWind,freshProportionalAim:s.settings.freshProportionalAim,freshRecalculateWind:s.settings.freshRecalculateWind,freshPullStart:s.settings.freshPullStart??freshPullStarts[0],freshElevation:(s.freshElevation??0)/100,geometricCarryCoefficient:(s.settings.geometricCarryPercent??100)/100,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
@@ -187,11 +192,17 @@ $('secondaryMethod').onchange=()=>{
  s.secondaryMethod=$('secondaryMethod').value;
  update();
 };
+$('autoCarrySpin').onchange=()=>{
+ s.autoCarrySpin=$('autoCarrySpin').checked;
+ s.appliedSpin=null;
+ update();
+};
 for(const [id,max] of [['appliedSpin',secondarySpinLimits.longitudinal],['appliedSide',secondarySpinLimits.lateral]]){
  const input=$(id);
  input.oninput=()=>{
   if(input.validity.badInput)return;
   const bars=input.valueAsNumber;
+  if(id==='appliedSpin'&&s.settings.freshRecalculateWind)s.autoCarrySpin=false;
   s[id]=input.value===''?null:Math.max(-max,Math.min(max,bars));
   update();
  };
@@ -235,7 +246,7 @@ function secondaryForRow(key,distance,pull){
  return secondaryWind({distance,windRings:pull.adjustedWindRings,ringWidth:pull.start,curlReferenceWidth:pull.curlReferenceWidth,angle:s.angle,
   flightLateralYards:pull.flightLateralYards,flightForwardYards:pull.flightForwardYards,
   method:s.secondaryMethod??'curl',linearWind:s.settings.freshLinearWind&&!s.settings.freshRecalculateWind,settings:s.settings.secondaryCurl,
-  ...(key===s.key?{appliedSpin:s.appliedSpin??null,appliedSidespin:s.appliedSide??null}:{})
+  appliedSpin:appliedSpinFor(key),appliedSidespin:key===s.key?s.appliedSide??null:null
  });
 }
 const secondaryAmount=(value,negative,positive,unit='')=>{
@@ -324,6 +335,8 @@ function render(){
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
  $('baselineMode').value=freshMode?(s.settings.freshRecalculateWind?'fresh4':s.settings.freshProportionalAim?'fresh3':s.settings.freshLinearWind?'fresh2':'fresh'):challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
  $('spinCarryHint').hidden=!s.settings.freshRecalculateWind;
+ $('autoCarrySpin').checked=!!s.autoCarrySpin&&s.appliedSpin==null;
+ $('appliedSpin').placeholder=appliedSpinFor(s.key)===0?'0':'Auto';
  $('freshPullStartControl').hidden=!freshMode||!s.settings.freshRecalculateWind||r.startingYellowRadius===undefined;
  $('freshPullStart').value=s.settings.freshPullStart??freshPullStarts[0];
  $('elevationControl').hidden=$('quick').hidden=freshMode;
@@ -363,6 +376,12 @@ function render(){
  $('wa').style.transform='rotate('+s.angle+'deg)';
  $('pullSummary').textContent=r.error??('1. '+axis(r.latPull,'left','right')+' · 2. '+axis(r.longPull,'toward tee','toward hole'));
  $('singleMove').textContent=r.error?'':'Single pull · '+singlePullText(r);
+ $('carrySpinSummary').hidden=r.carrySpin==null;
+ if(r.carrySpin!=null){
+  const type=r.carrySpin>0?'topspin':'backspin';
+  $('carrySpinSummary').textContent=r.carrySpin===0?'No spin applied':
+   (s.autoCarrySpin&&s.appliedSpin==null?'Auto · ':'')+fmt(Math.abs(r.carrySpin))+' '+type+' · carry '+(r.spinCarryYards>0?'+':'')+fmt(r.spinCarryYards)+' yd';
+ }
  $('freshAngleChange').hidden=!freshMode;
  const angleChange=r.delta==null?'':(r.delta>0?'+':'')+fmt(r.delta)+'° from normal pull';
  $('freshAngleChange').textContent=r.singleBearing==null?(r.error?'':'No pull direction'):angleChange;
