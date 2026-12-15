@@ -114,7 +114,7 @@ function countVisibleRings(referenceRings,pullStart){
  return Math.sign(referenceRings)*(passes*(yellowSegments+4)+yellow+outer);
 }
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshPullStart=null, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, appliedSpin=0, spinSettings=secondaryCurlDefaults, freshPullStart=null, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
   fullBaseline=false;
@@ -164,6 +164,18 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const [crosswind,alongWind]=linearFresh?linearWindWeights(heading):[
   heading%180===0 ? 0 : Math.sin(theta),heading%180===90 ? 0 : Math.cos(theta)
  ];
+ const curlReferenceWidth=referenceWidthRate/10*distance*lieRingScale(category,fresh);
+ let carrySpin=0;
+ if(recalculate){
+  carrySpin=appliedSpin??secondaryWind({distance,windRings:adjustedWindRings,ringWidth:start,
+   angle,settings:spinSettings})?.actualSpin;
+  if(!Number.isFinite(carrySpin)||Math.abs(carrySpin)>secondarySpinLimits.longitudinal)
+   return fail('Check applied spin');
+ }
+ const spinReferenceRings=effectiveWind===0||distance===0?0:
+  carrySpin>0?carrySpin*0.5*Math.abs(alongWind):-carrySpin*alongWind;
+ const spinCarryYards=spinReferenceRings*curlReferenceWidth;
+ const spinCarryRings=start>0?spinCarryYards/start:0;
  let lateral=adjustedWindRings*crosswind;
  let longitudinalWind=adjustedWindRings*alongWind;
  if(carryDrift && distance>0){
@@ -189,7 +201,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const windLateralYards=k*lateral*distance*(1+elevation*sensitivity);
  if(carryDrift)lateral*=1+elevation*lateralElevationSensitivity;
  // Grade changes the magnitude of the signed carry change in Carry & Drift.
- let longitudinal=carryDrift ? longitudinalWind*(1+elevation) : longitudinalWind;
+ let longitudinal=carryDrift ? longitudinalWind*(1+elevation) : longitudinalWind+spinCarryRings;
  if(fresh&&freshElevation!==0){
   let elevationOffset=geometricCarryRings;
   if(!recalculate&&!freshUnblendedElevation&&baseline>0&&alongWind<0){
@@ -217,8 +229,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   lateral/=carryFactor;
   longitudinal/=carryFactor;
  }
- // Solve wind drift at the wind-only aim, then add geometric carry at
- // the original aim. Elevation still influences wind through hang time.
+ // Hold spin carry fixed in yards while solving for wind at the adjusted aim.
  const freshInputs={accuracy,wind,angle,sensitivity,reference,intercept,coefficient,category,
   fresh:true,geometricCarryCoefficient};
  const solveHeadwind=recalculate&&effectiveWind>0&&alongWind<0&&distance>0;
@@ -230,7 +241,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
    const candidate=calculate({...freshInputs,accuracy:Math.min(accuracy,100),distance:solvedDistance,wind:effectiveWind,geometricCarryCoefficient:0,elevation:0,dynamic:false});
    if(candidate.error)break;
    const sideYards=candidate.combinedLateral*candidate.start;
-   const carryYards=candidate.combinedLongitudinal*candidate.start;
+   const carryYards=candidate.combinedLongitudinal*candidate.start+spinCarryYards;
    const next=Math.hypot(sideYards,distance-carryYards);
    if(!Number.isFinite(next)||next>100*distance)break;
    if(Math.abs(next-solvedDistance)<=1e-8*Math.max(1,distance)){
@@ -310,7 +321,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ?normalize(Math.atan2(-crosswind,-alongWind)*180/Math.PI):null;
  let flatDynamicRings=null;
  if(recalculate){
-  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true,freshPullStart});
+  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true,freshPullStart,appliedSpin:carrySpin});
   flatMagnitude=flat?flat.combinedRings??null:q;
   flatDynamicRings=flat?flat.singleRings??null:singleRings;
  }else if(fresh){
@@ -330,14 +341,15 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   distance,freshElevation,hangTimeMultiplier,geometricCarryCoefficient,theoreticalCarryYards,
   appliedCarryYards,geometricCarryRings,extraWindRings:recalculate?adjustedWindRings-baseline:baseline*freshElevation,
   adjustedWindRings,headwindElevationCorrection,flatDynamicRings,
-  curlReferenceWidth:referenceWidthRate/10*distance*lieRingScale(category,fresh),
+  curlReferenceWidth,
   incrementalRings:flatDynamicRings===null||singleRings===null?null:singleRings-flatDynamicRings,combinedLateral:lateral,combinedLongitudinal:longitudinal,combinedRings:q,
   ...(linearFresh?{flatPullBearing,flatMagnitude}:{}),
   ...(proportional?{carryRatio,adjustedAim:distance/carryFactor}:{}),
-  ...(recalculate?{effectiveWind}:{}),
+  ...(recalculate?{effectiveWind,carrySpin,spinCarryYards,spinCarryRings,spinReferenceRings,
+   flightLateralYards:lateral*start,flightForwardYards:distance-longitudinal*start}:{}),
   ...(countBands?{startingYellowRadius:start*yellowRadiusRatio,startingOuterRingWidth:start*outerRingWidthRatio}:{}),
   ...(solveHeadwind?{adjustedAim:distance-longitudinal*start,solvedDistance,
-   headwindLossYards:(geometricCarryRings-longitudinal)*start}:{}),originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
+   headwindLossYards:(geometricCarryRings+spinCarryRings-longitudinal)*start}:{}),originalWindAngle:heading,displacementAngle:pull===null?null:normalize(pull+180)
  } : {};
  const result={singleRings,singleBearing,...freshDetails,...(carryDrift?{driftYards:k*lateral*distance,carryYards:k*longitudinal*distance}:{}),latPull,longWindPull,longPull,windLateralYards,windLongitudinalYards:k*longitudinalWind*(1+elevation)*distance,elevationRings,baseline,final,lateral:q ? -lateral*(final/q):0,longitudinal:q ? -longitudinal*(final/q):0,
  extra:final-q,pull,delta:q ? normalize(pull-(flatPullBearing===null?angle:flatPullBearing-180))-180:null,start,end:anchoredDriver?widthAt(distance*end):start*end,multiplier,divisor};
@@ -362,7 +374,8 @@ export function validSecondaryCurlSettings(settings){
    !Object.hasOwn(settings,key)||Number.isFinite(settings[key])&&settings[key]>=min&&settings[key]<=max);
 }
 
-export function secondaryWind({distance,windRings,ringWidth,curlReferenceWidth=ringWidth,angle,settings=secondaryCurlDefaults,
+export function secondaryWind({distance,windRings,ringWidth,curlReferenceWidth=ringWidth,angle,
+ flightLateralYards,flightForwardYards=distance,settings=secondaryCurlDefaults,
  method='curl',appliedSpin=null,appliedSidespin=null,linearWind=false}){
  if(![distance,windRings,ringWidth,curlReferenceWidth,angle].every(Number.isFinite)||distance<0||
   windRings<0||ringWidth<0||curlReferenceWidth<0||
@@ -376,7 +389,8 @@ export function secondaryWind({distance,windRings,ringWidth,curlReferenceWidth=r
  const [crosswind,alongWind]=linearWind?linearWindWeights(heading):[
   heading%180===0?0:Math.sin(theta),heading%180===90?0:Math.cos(theta)
  ];
- const lateral=primaryYards===0||crosswind===0?0:primaryYards*crosswind;
+ const lateral=flightLateralYards??(primaryYards===0||crosswind===0?0:primaryYards*crosswind);
+ if(!Number.isFinite(lateral)||!Number.isFinite(flightForwardYards))return null;
  const longitudinal=primaryYards===0||alongWind===0?0:primaryYards*alongWind;
  const rolloutFraction=p.rolloutPercent/100;
  const airborneFactor=rolloutFraction*p.bouncePercent/100;
@@ -395,7 +409,7 @@ export function secondaryWind({distance,windRings,ringWidth,curlReferenceWidth=r
  const uncorrectedRollout=rollout+longitudinalDeviation;
  const correctedRollout=uncorrectedRollout+appliedSpinDisplacement;
 
- const landingAngle=Math.atan2(lateral,distance);
+ const landingAngle=Math.atan2(lateral,flightForwardYards);
  const landingDeviation=rollout*Math.sin(landingAngle);
  const airborneDeviation=lateral*airborneFactor;
  const totalDeviation=landingDeviation+airborneDeviation;

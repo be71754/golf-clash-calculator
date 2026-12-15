@@ -148,7 +148,8 @@ function pullCell(cell,r,distance){
 function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
  const carryDrift=s.settings.carryDriftMode?(s.settings.carryDriftRates??carryDriftDefaults):undefined;
- return calculate({carryDrift,fresh:s.settings.freshMode,freshLinearWind:s.settings.freshLinearWind,freshProportionalAim:s.settings.freshProportionalAim,freshRecalculateWind:s.settings.freshRecalculateWind,freshPullStart:s.settings.freshPullStart??freshPullStarts[0],freshElevation:(s.freshElevation??0)/100,geometricCarryCoefficient:(s.settings.geometricCarryPercent??100)/100,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+ return calculate({carryDrift,appliedSpin:key===s.key?s.appliedSpin??null:null,spinSettings:s.settings.secondaryCurl,
+  fresh:s.settings.freshMode,freshLinearWind:s.settings.freshLinearWind,freshProportionalAim:s.settings.freshProportionalAim,freshRecalculateWind:s.settings.freshRecalculateWind,freshPullStart:s.settings.freshPullStart??freshPullStarts[0],freshElevation:(s.freshElevation??0)/100,geometricCarryCoefficient:(s.settings.geometricCarryPercent??100)/100,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -232,6 +233,7 @@ const standardColumns=Array.from(header.cells,cell=>cell.textContent);
 const compactColumns=['Club','Accuracy','Pull rings','Top/Back','Side'];
 function secondaryForRow(key,distance,pull){
  return secondaryWind({distance,windRings:pull.adjustedWindRings,ringWidth:pull.start,curlReferenceWidth:pull.curlReferenceWidth,angle:s.angle,
+  flightLateralYards:pull.flightLateralYards,flightForwardYards:pull.flightForwardYards,
   method:s.secondaryMethod??'curl',linearWind:s.settings.freshLinearWind&&!s.settings.freshRecalculateWind,settings:s.settings.secondaryCurl,
   ...(key===s.key?{appliedSpin:s.appliedSpin??null,appliedSidespin:s.appliedSide??null}:{})
  });
@@ -321,6 +323,7 @@ function render(){
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
  $('baselineMode').value=freshMode?(s.settings.freshRecalculateWind?'fresh4':s.settings.freshProportionalAim?'fresh3':s.settings.freshLinearWind?'fresh2':'fresh'):challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
+ $('spinCarryHint').hidden=!s.settings.freshRecalculateWind;
  $('freshPullStartControl').hidden=!freshMode||!s.settings.freshRecalculateWind||r.startingYellowRadius===undefined;
  $('freshPullStart').value=s.settings.freshPullStart??freshPullStarts[0];
  $('elevationControl').hidden=$('quick').hidden=freshMode;
@@ -371,9 +374,15 @@ function render(){
   const breakdown=[
    ['Aiming distance',c.selected,' yd'],
    ['Effective accuracy',c.accuracy,''],
+   ...(s.settings.freshRecalculateWind?[
+    ['Applied spin · −back / +top',r.carrySpin,' bars'],
+    ['Spin carry at 100 accuracy',r.spinReferenceRings,' rings'],
+    ['Spin carry · forward (+)',r.spinCarryYards,' yd'],
+    ['Spin carry at club accuracy',r.spinCarryRings,' rings']
+   ]:[]),
    ...(r.solvedDistance!=null?[
     ['Adjusted aim along shot line',r.adjustedAim,' yd'],
-    ['Wind-only solved distance from tee',r.solvedDistance,' yd'],
+    ['Wind + spin solved distance from tee',r.solvedDistance,' yd'],
     ['Solved headwind carry loss',r.headwindLossYards,' yd']
    ]:[]),
    ...(s.settings.freshProportionalAim?[

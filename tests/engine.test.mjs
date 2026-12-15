@@ -885,3 +885,35 @@ test('Combined mode converts the drift remaining after sidespin using the fixed 
  near(spin.remainingLateralError,0);
  assert.equal(secondaryWind({...shot,curlReferenceWidth:0}),null);
 });
+
+test('Fresh 4 applies signed spin carry in 100-accuracy rings before dynamic sizing',()=>{
+ const shot={...freshWood,freshRecalculateWind:true,appliedSpin:-4};
+ near(run(shot).singleRings,14);
+ near(run({...shot,appliedSpin:4}).singleRings,12);
+ for(const angle of [90,270])near(run({...shot,angle}).singleRings,10);
+ near(run({...shot,wind:0}).singleRings,0);
+ const quarter=run({...shot,angle:45});
+ near(quarter.singleRings,Math.sqrt(148));
+ near(quarter.singleBearing,215.53767779);
+ near(run({...shot,angle:45,accuracy:60}).spinCarryYards,quarter.spinCarryYards);
+ near(run({...shot,angle:45,wind:20}).spinCarryYards,quarter.spinCarryYards);
+ near(run({...shot,angle:45,appliedSpin:null}).carrySpin,-4.8/Math.SQRT2);
+ near(run({...shot,angle:45,appliedSpin:0}).singleBearing,225);
+ near(run({...shot,freshRecalculateWind:false}).singleRings,10);
+});
+
+test('Fresh 4 solves headwind with spin once and updates both curl components',()=>{
+ for(const angle of [135,180,225]){
+  const shot={...freshWood,freshRecalculateWind:true,angle,dynamic:true,freshElevation:.02};
+  const back=run({...shot,appliedSpin:-4}),flat=run(shot),top=run({...shot,appliedSpin:4});
+  assert.ok(back.singleRings>flat.singleRings&&flat.singleRings>top.singleRings);
+  near(back.spinReferenceRings,4*Math.cos(angle*Math.PI/180));
+  near(back.flightForwardYards,180+back.headwindLossYards-back.appliedCarryYards-back.spinCarryYards);
+  near(back.flatDynamicRings,run({...shot,appliedSpin:-4,freshElevation:0}).singleRings);
+  if(angle===180)continue;
+  const curl=pull=>secondaryWind({...pull,angle,ringWidth:pull.start,windRings:pull.adjustedWindRings});
+  assert.notEqual(curl(back).landingCurl,curl(flat).landingCurl);
+  assert.notEqual(curl(back).bounceCurl,curl(flat).bounceCurl);
+  near(curl(back).requiredSpin,curl(flat).requiredSpin);
+ }
+});

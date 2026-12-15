@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.4.47
+
+Fresh 4 includes applied top/backspin in the first landing, headwind solution, pull angle and dynamic ring counts. Curl uses the revised aim and lateral drift.
+
 ## V1.4.46
 
 Use the 100-accuracy ring width to convert lateral displacement to curl in every Fresh mode, including the landing-angle and bounce-wind components.
