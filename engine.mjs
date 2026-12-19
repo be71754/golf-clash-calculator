@@ -114,7 +114,20 @@ function countVisibleRings(referenceRings,pullStart){
  return Math.sign(referenceRings)*(passes*(yellowSegments+4)+yellow+outer);
 }
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, appliedSpin=0, spinSettings=secondaryCurlDefaults, freshPullStart=null, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export const magnusDefaults=Object.freeze({backTail:3,backHead:3,topTail:3,topHead:3,lift:2,drag:3});
+export function validMagnus(p){
+ return p!=null&&Object.keys(magnusDefaults).every(k=>Number.isFinite(p[k])&&p[k]>=0&&p[k]<=100);
+}
+
+// Incremental carry in yards at the original aim. The solver reuses this offset.
+function magnusCarry(distance,spin,alongMph,p){
+ const s=Math.abs(spin)/9, tail=alongMph>0;
+ const rate=spin>0?(tail?p.topTail:p.topHead):(tail?p.backTail:p.backHead);
+ const response=spin>0?s:tail?p.lift*s-p.drag*s*s:-s*s;
+ return distance*(rate/100)*response*Math.abs(alongMph)/10;
+}
+
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshMagnus=false, magnus=magnusDefaults, appliedSpin=0, spinSettings=secondaryCurlDefaults, freshPullStart=null, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
   fullBaseline=false;
@@ -173,9 +186,12 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
    return fail('Check applied spin');
  }
  const backspinRate=alongWind>0?0.5:1;
- const spinReferenceRings=effectiveWind===0||distance===0?0:
+ const fixedRings=effectiveWind===0||distance===0?0:
   carrySpin>0?carrySpin*0.5*Math.abs(alongWind):-carrySpin*alongWind*backspinRate;
- const spinCarryYards=spinReferenceRings*curlReferenceWidth;
+ const useMagnus=recalculate&&freshMagnus;
+ if(useMagnus&&!validMagnus(magnus))return fail('Check Fresh 5 calibration');
+ const spinCarryYards=useMagnus?magnusCarry(distance,carrySpin,effectiveWind*alongWind,magnus):fixedRings*curlReferenceWidth;
+ const spinReferenceRings=useMagnus?(curlReferenceWidth>0?spinCarryYards/curlReferenceWidth:0):fixedRings;
  const spinCarryRings=start>0?spinCarryYards/start:0;
  let lateral=adjustedWindRings*crosswind;
  let longitudinalWind=adjustedWindRings*alongWind;
@@ -322,7 +338,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ?normalize(Math.atan2(-crosswind,-alongWind)*180/Math.PI):null;
  let flatDynamicRings=null;
  if(recalculate){
-  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true,freshPullStart,appliedSpin:carrySpin});
+  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true,freshPullStart,freshMagnus,magnus,appliedSpin:carrySpin});
   flatMagnitude=flat?flat.combinedRings??null:q;
   flatDynamicRings=flat?flat.singleRings??null:singleRings;
  }else if(fresh){

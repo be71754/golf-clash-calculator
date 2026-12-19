@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.5.0
+
+Add optional Fresh 5 with adjustable spin carry curves, elevation-adjusted wind and separate calibration reset. Preserve Fresh 4 and refresh the offline cache.
+
 ## V1.4.50
 
 Fresh 4 adds half a 100-accuracy ring of carry per backspin bar in direct tailwind, scaled by cosine for quartering tailwinds.

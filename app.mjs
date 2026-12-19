@@ -1,4 +1,4 @@
-import {calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout,distanceFromRingOffset,secondaryWind,secondaryCurlDefaults,validSecondaryCurlSettings,secondaryCalibration,secondaryLateralMethods,secondarySpinLimits,maxFreshElevationPercent,freshPullStarts} from './engine.mjs';
+import {magnusDefaults,validMagnus,calculate,categories,normalize,carryDriftDefaults,defaultLongWindMultiplier,referenceWindPerRing,spinCorrections,estimateRollout,distanceFromRingOffset,secondaryWind,secondaryCurlDefaults,validSecondaryCurlSettings,secondaryCalibration,secondaryLateralMethods,secondarySpinLimits,maxFreshElevationPercent,freshPullStarts} from './engine.mjs';
 const db=await (await fetch('./clubs.json')).json();
 const keys=Object.keys(categories), $=id=>document.getElementById(id);
 const stats=['power','accuracy','topspin','backspin','curl','ballguide'];
@@ -43,6 +43,8 @@ function valid(s){
   (!p.freshLinearWind||p.freshMode===true)&&
   (p.freshProportionalAim===undefined||typeof p.freshProportionalAim==='boolean')&&
   (!p.freshProportionalAim||p.freshLinearWind===true)&&
+  (p.freshMagnus===undefined||p.freshMagnus===false||(p.freshMagnus===true&&p.freshRecalculateWind===true))&&
+  (p.magnus===undefined||validMagnus(p.magnus))&&
   (p.freshRecalculateWind===undefined||typeof p.freshRecalculateWind==='boolean')&&
   (p.freshPullStart===undefined||freshPullStarts.includes(p.freshPullStart))&&
   (!p.freshRecalculateWind||(p.freshLinearWind===true&&!p.freshProportionalAim))&&
@@ -154,7 +156,7 @@ function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
  const carryDrift=s.settings.carryDriftMode?(s.settings.carryDriftRates??carryDriftDefaults):undefined;
  return calculate({carryDrift,appliedSpin:appliedSpinFor(key),spinSettings:s.settings.secondaryCurl,
-  fresh:s.settings.freshMode,freshLinearWind:s.settings.freshLinearWind,freshProportionalAim:s.settings.freshProportionalAim,freshRecalculateWind:s.settings.freshRecalculateWind,freshPullStart:s.settings.freshPullStart??freshPullStarts[0],freshElevation:(s.freshElevation??0)/100,geometricCarryCoefficient:(s.settings.geometricCarryPercent??100)/100,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+  freshMagnus:s.settings.freshMagnus,magnus:s.settings.magnus,fresh:s.settings.freshMode,freshLinearWind:s.settings.freshLinearWind,freshProportionalAim:s.settings.freshProportionalAim,freshRecalculateWind:s.settings.freshRecalculateWind,freshPullStart:s.settings.freshPullStart??freshPullStarts[0],freshElevation:(s.freshElevation??0)/100,geometricCarryCoefficient:(s.settings.geometricCarryPercent??100)/100,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -333,7 +335,7 @@ function render(){
  const c=clubInfo(s.key),r=compute(s.key,c.selected,c.accuracy);
  for(const id of ['wind','angle','ball','elevation'])if(document.activeElement!==$(id)||Number($(id).value)!==s[id])$(id).value=s[id];
  const actualPct=c.full===c.min?s.pct:100*(c.selected-c.min)/(c.full-c.min);
- $('baselineMode').value=freshMode?(s.settings.freshRecalculateWind?'fresh4':s.settings.freshProportionalAim?'fresh3':s.settings.freshLinearWind?'fresh2':'fresh'):challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
+ $('baselineMode').value=freshMode?(s.settings.freshMagnus?'fresh5':s.settings.freshRecalculateWind?'fresh4':s.settings.freshProportionalAim?'fresh3':s.settings.freshLinearWind?'fresh2':'fresh'):challenge?'challenge':compact?'full':s.settings.carryDriftMode?'carryDrift':'standard';
  $('spinCarryHint').hidden=!s.settings.freshRecalculateWind;
  $('autoCarrySpin').checked=!!s.autoCarrySpin&&s.appliedSpin==null;
  $('appliedSpin').placeholder=appliedSpinFor(s.key)===0?'0':'Auto';
@@ -542,6 +544,14 @@ function settings(p=structuredClone(s.settings)){
  carryCoefficient.max=100;
  carryCoefficient.step=1;
  carryCoefficient.required=true;
+ const labels5={backTail:'Backspin tailwind %',backHead:'Backspin headwind %',
+  topTail:'Topspin tailwind %',topHead:'Topspin headwind %',lift:'Tailwind backspin lift',drag:'Tailwind backspin drag'};
+ const inputs5=Object.keys(magnusDefaults).map(k=>{
+  const input=field('Fresh 5 · '+labels5[k],'number',(p.magnus??magnusDefaults)[k]);
+  Object.assign(input,{min:0,max:100,step:'any',required:true});
+  return [k,input];
+ });
+ btn(fields,'Reset Fresh 5 calibration',()=>inputs5.forEach(([k,input])=>input.value=magnusDefaults[k]));
  const curlSettings={...secondaryCurlDefaults,...p.secondaryCurl};
  const curlLabels={
   rolloutPercent:'Fresh total rollout · %',
@@ -573,6 +583,7 @@ function settings(p=structuredClone(s.settings)){
  btn(fields,'Export backup',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fairway-bags.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
  const file=field('Import backup · replaces all five bags and preferences','file','');file.accept='.json,application/json';file.onchange=async()=>{try{const data=JSON.parse(await file.files[0].text());if(!valid(data))throw Error();s=applyCalibration(data);update();$('dialog').close()}catch{$('err').textContent='Invalid V1 backup. Your saved bags are intact.'}};
  apply=state=>{
+  p.magnus=Object.fromEntries(inputs5.map(([k,input])=>[k,input.valueAsNumber]));
   p.secondaryCurl=Object.fromEntries(curlFields.map(([key,input])=>[key,input.valueAsNumber]));
   p.geometricCarryPercent=carryCoefficient.valueAsNumber;
   p.lateralElevationSensitivity=lateralElevation.valueAsNumber;
@@ -598,10 +609,11 @@ $('baselineMode').onchange=()=>{
  const mode=$('baselineMode').value;
  s.settings.fullBaseline=mode==='full'||mode==='challenge';
  s.settings.carryDriftMode=mode==='carryDrift';
- s.settings.freshMode=mode==='fresh'||mode==='fresh2'||mode==='fresh3'||mode==='fresh4';
- s.settings.freshLinearWind=mode==='fresh2'||mode==='fresh3'||mode==='fresh4';
+ s.settings.freshMode=mode==='fresh'||mode==='fresh2'||mode==='fresh3'||mode==='fresh4'||mode==='fresh5';
+ s.settings.freshLinearWind=mode==='fresh2'||mode==='fresh3'||mode==='fresh4'||mode==='fresh5';
  s.settings.freshProportionalAim=mode==='fresh3';
- s.settings.freshRecalculateWind=mode==='fresh4';
+ s.settings.freshMagnus=mode==='fresh5';
+ s.settings.freshRecalculateWind=mode==='fresh4'||s.settings.freshMagnus;
  s.settings.challengeMode=mode==='challenge';
  update();
 };

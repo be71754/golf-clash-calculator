@@ -937,3 +937,36 @@ test('Fresh 4 tailwind topspin adds to the no-spin pull at each bar',()=>{
   }
  }
 });
+
+const five={...freshWood,freshRecalculateWind:true,freshMagnus:true,dynamic:true,freshPullStart:'bullseye'};
+test('Fresh 5 zero spin matches Fresh 4 across all categories and elevations',()=>{
+ for(const [category,[,,reference,intercept,coefficient]] of Object.entries(categories))
+ for(const angle of [0,45,90,135,180,225,270,315])
+ for(const freshElevation of [-.03,0,.03]){
+  const shot={...five,category,reference,intercept,coefficient,angle,freshElevation,distance:reference*.9,accuracy:85};
+  const a=run(shot),b=run({...shot,freshMagnus:false});
+  assert.ok(Number.isFinite(a.singleRings));
+  near(a.singleRings,b.singleRings);near(a.singleBearing,b.singleBearing);
+ }
+});
+test('Fresh 5 tailwind crossover and elevation use effective wind once',()=>{
+ for(const [appliedSpin,yards] of [[-3,1.8],[-6,0],[-9,-5.4],[9,5.4]]){
+  for(const freshElevation of [-.03,0,.03]){
+   const shot={...five,appliedSpin,angle:45,freshElevation},r=run(shot);
+   near(r.spinCarryYards,yards*(1+freshElevation*10)/Math.SQRT2);
+   near(r.appliedCarryYards,180*freshElevation);
+   near(r.flatDynamicRings,run({...shot,freshElevation:0}).singleRings);
+  }
+ }
+});
+test('Fresh 5 solver, calm, crosswind and independent rates',()=>{
+ const magnus={backTail:4,backHead:2,topTail:1,topHead:3,lift:2,drag:3};
+ const shot={...five,magnus,angle:180,appliedSpin:-9};
+ const back=run(shot),top=run({...shot,appliedSpin:9});
+ near(back.spinCarryYards,-3.6);near(top.spinCarryYards,5.4);
+ assert.ok(back.singleRings>top.singleRings);
+ near(run({...shot,angle:0}).spinCarryYards,-7.2);
+ near(run({...shot,angle:0,appliedSpin:9}).spinCarryYards,1.8);
+ near(run({...shot,wind:0,freshElevation:.03}).spinCarryYards,0);
+ near(run({...shot,angle:90}).spinCarryYards,0);
+});

@@ -292,6 +292,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  assert page.locator('#spinPullTotal').inner_text()==total
  change('appliedSpin',0)
  assert page.locator('#singleMove').inner_text()==bullseye
+ page.locator("#baselineMode").select_option("fresh5")
+ assert page.locator("#singleMove").inner_text()==bullseye
+ change("appliedSpin",-9)
+ assert page.locator("#singleMove").inner_text()!=bullseye
+ page.locator("#settings").click()
+ rate=page.get_by_label("Fresh 5 · Backspin tailwind %")
+ rate.fill("4.25"); page.locator("#save").click(); page.reload()
+ assert page.locator("#baselineMode").input_value()=="fresh5"
+ page.locator("#settings").click(); assert rate.input_value()=="4.25"
+ page.get_by_text("Reset Fresh 5 calibration").click(); assert rate.input_value()=="3"
+ page.locator("#save").click(); change("appliedSpin",0)
+ page.locator("#baselineMode").select_option("fresh4")
  start.select_option('yellow-edge')
  assert page.locator('#singleMove').inner_text()!=bullseye
  page.reload()
