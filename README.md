@@ -1,10 +1,17 @@
-# Fairway Wind · V1.5.0
+# Fairway Wind · V1.5.1
 
 ## Fresh 5 · Experimental Magnus carry
 
-Select Fresh 5 in Baseline model. Enter negative bars for backspin or positive for topspin, or select Auto spin. With zero applied spin the pull matches Fresh 4. Settings stores four independent rates (3% each) and tailwind lift and drag weights (2 and 3). Reset Fresh 5 calibration and save to restore defaults.
+Select Fresh 5 in Baseline model. Enter negative bars for backspin or positive for topspin, or select Auto spin. With zero applied spin the pull matches Fresh 4. Settings stores four independent rates (3% each) and separate backspin weights for headwinds (1 and 1.5) and tailwinds (2 and 3). Reset Fresh 5 calibration and save to restore defaults.
 
-For s = absolute bars / 9, extra forward yards = aiming yards × rate / 100 × response × absolute longitudinal effective mph / 10. Topspin uses s, headwind backspin uses −s², and tailwind backspin uses lift × s − drag × s². The latter peaks at three bars and crosses zero at six by default. Fresh 4 effective wind adds one mph per downhill percentage point and subtracts one uphill, floored at zero with calm staying calm. Direct crosswind gives zero spin carry. Geometric carry stays separate. The original aim determines the fixed spin offset used in the headwind solve, combined pull, dynamic sizing and downstream curl geometry. No extra spin hang time is assumed. These curves and crossover are experimental and await gameplay validation.
+For s = absolute bars / 9, extra forward yards = aiming yards × rate / 100 × response × absolute longitudinal effective mph / 10. Topspin uses s. Backspin uses diminishing lift L = s − 0.5s² and increasing drag Q = s². The sign of the effective longitudinal wind selects the weights and its magnitude scales the response once.
+
+- Headwind response = −headLift × L − headDrag × Q. The defaults give −s − s². The lift penalty represents the assumed carry cost of a higher flight into wind. Total loss accelerates even as lift saturates.
+- Tailwind response = lift × L − (drag − lift / 2) × Q. The saved drag setting includes the quadratic part of lift, preserving previous calibrations. Defaults give 2s − 3s², peaking at three bars and crossing zero at six.
+
+These are empirical carry weights, not measured aerodynamic forces. Older backups use default headwind weights until edited.
+
+ Fresh 4 effective wind adds one mph per downhill percentage point and subtracts one uphill, floored at zero with calm staying calm. Direct crosswind gives zero spin carry. Geometric carry stays separate. The original aim determines the fixed spin offset used in the headwind solve, combined pull, dynamic sizing and downstream curl geometry. No extra spin hang time is assumed. These curves and crossover are experimental and await gameplay validation.
 
 An independent, offline-capable Golf Clash wind calculator for iPhone, iPad and desktop. The dense bag matrix, direction controls and shot sliders follow the supplied Aktolu screenshot. The interface, icons and calculation code are original.
 

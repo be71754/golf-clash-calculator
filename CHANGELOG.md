@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.5.1
+
+Fresh 5 uses shared backspin lift and drag curves. Add adjustable headwind weights and increase carry loss from the first bar. Preserve tailwind calibration, topspin and zero-spin pulls.
+
 ## V1.5.0
 
 Add optional Fresh 5 with adjustable spin carry curves, elevation-adjusted wind and separate calibration reset. Preserve Fresh 4 and refresh the offline cache.

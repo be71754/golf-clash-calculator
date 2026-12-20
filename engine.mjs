@@ -114,16 +114,25 @@ function countVisibleRings(referenceRings,pullStart){
  return Math.sign(referenceRings)*(passes*(yellowSegments+4)+yellow+outer);
 }
 
-export const magnusDefaults=Object.freeze({backTail:3,backHead:3,topTail:3,topHead:3,lift:2,drag:3});
+export const magnusDefaults=Object.freeze({backTail:3,backHead:3,topTail:3,topHead:3,lift:2,drag:3,headLift:1,headDrag:1.5});
 export function validMagnus(p){
- return p!=null&&Object.keys(magnusDefaults).every(k=>Number.isFinite(p[k])&&p[k]>=0&&p[k]<=100);
+ // Older backups omit the two headwind weights.
+ const values={...magnusDefaults,...p};
+ return p!=null&&Object.keys(magnusDefaults).every(k=>
+  (k==='headLift'||k==='headDrag'||Object.hasOwn(p,k))&&
+  Number.isFinite(values[k])&&values[k]>=0&&values[k]<=100);
 }
 
 // Incremental carry in yards at the original aim. The solver reuses this offset.
 function magnusCarry(distance,spin,alongMph,p){
  const s=Math.abs(spin)/9, tail=alongMph>0;
  const rate=spin>0?(tail?p.topTail:p.topHead):(tail?p.backTail:p.backHead);
- const response=spin>0?s:tail?p.lift*s-p.drag*s*s:-s*s;
+ // Lift saturates as spin approaches nine bars. Drag keeps growing.
+ const drag=s*s, lift=s-0.5*drag;
+ // The saved tailwind quadratic coefficient includes lift saturation.
+ const liftWeight=tail?p.lift:-(p.headLift??magnusDefaults.headLift);
+ const dragWeight=tail?p.drag-0.5*p.lift:(p.headDrag??magnusDefaults.headDrag);
+ const response=spin>0?s:liftWeight*lift-dragWeight*drag;
  return distance*(rate/100)*response*Math.abs(alongMph)/10;
 }
 

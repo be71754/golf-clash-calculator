@@ -963,10 +963,33 @@ test('Fresh 5 solver, calm, crosswind and independent rates',()=>{
  const magnus={backTail:4,backHead:2,topTail:1,topHead:3,lift:2,drag:3};
  const shot={...five,magnus,angle:180,appliedSpin:-9};
  const back=run(shot),top=run({...shot,appliedSpin:9});
- near(back.spinCarryYards,-3.6);near(top.spinCarryYards,5.4);
+ near(back.spinCarryYards,-7.2);near(top.spinCarryYards,5.4);
  assert.ok(back.singleRings>top.singleRings);
  near(run({...shot,angle:0}).spinCarryYards,-7.2);
  near(run({...shot,angle:0,appliedSpin:9}).spinCarryYards,1.8);
  near(run({...shot,wind:0,freshElevation:.03}).spinCarryYards,0);
  near(run({...shot,angle:90}).spinCarryYards,0);
+});
+
+test('Fresh 5 backspin increases integrated headwind pulls from the first bar',()=>{
+ for(const angle of [135,180,225]){
+  for(const freshElevation of [-.03,0,.03]){
+   let previous=0;
+   for(let bars=0;bars<=9;bars++){
+    const r=run({...five,angle,freshElevation,appliedSpin:-bars}),s=bars/9;
+    near(r.spinCarryYards,5.4*(s+s*s)*Math.cos(angle*Math.PI/180)*(1+10*freshElevation));
+    assert.ok(r.singleRings>previous);
+    previous=r.singleRings;
+   }
+  }
+ }
+});
+test('Fresh 5 shared curves retain custom tailwind settings and separate headwind weights',()=>{
+ const magnus={backTail:3,backHead:3,topTail:3,topHead:3,lift:1.8,drag:2.4,headLift:1,headDrag:0};
+ for(let bars=1;bars<=9;bars++){
+  const shot={...five,appliedSpin:-bars,magnus},s=bars/9;
+  near(run(shot).spinCarryYards,5.4*(1.8*s-2.4*s*s));
+  near(run({...shot,angle:180}).spinCarryYards,-5.4*(s-.5*s*s));
+  near(run({...shot,angle:180,magnus:{...magnus,headLift:0,headDrag:1}}).spinCarryYards,-5.4*s*s);
+ }
 });

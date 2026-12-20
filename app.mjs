@@ -545,9 +545,10 @@ function settings(p=structuredClone(s.settings)){
  carryCoefficient.step=1;
  carryCoefficient.required=true;
  const labels5={backTail:'Backspin tailwind %',backHead:'Backspin headwind %',
-  topTail:'Topspin tailwind %',topHead:'Topspin headwind %',lift:'Tailwind backspin lift',drag:'Tailwind backspin drag'};
+  topTail:'Topspin tailwind %',topHead:'Topspin headwind %',lift:'Tailwind backspin lift',drag:'Tailwind backspin drag',
+  headLift:'Headwind backspin lift penalty',headDrag:'Headwind backspin drag'};
  const inputs5=Object.keys(magnusDefaults).map(k=>{
-  const input=field('Fresh 5 · '+labels5[k],'number',(p.magnus??magnusDefaults)[k]);
+  const input=field('Fresh 5 · '+labels5[k],'number',p.magnus?.[k]??magnusDefaults[k]);
   Object.assign(input,{min:0,max:100,step:'any',required:true});
   return [k,input];
  });
