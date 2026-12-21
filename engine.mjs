@@ -114,6 +114,7 @@ function countVisibleRings(referenceRings,pullStart){
  return Math.sign(referenceRings)*(passes*(yellowSegments+4)+yellow+outer);
 }
 
+export const fresh4DefaultHeadwind=1.30;
 export const magnusDefaults=Object.freeze({backTail:3,backHead:3,topTail:3,topHead:3,lift:2,drag:3,headLift:1,headDrag:1.5});
 export function validMagnus(p){
  // Older backups omit the two headwind weights.
@@ -136,7 +137,7 @@ function magnusCarry(distance,spin,alongMph,p){
  return distance*(rate/100)*response*Math.abs(alongMph)/10;
 }
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshMagnus=false, magnus=magnusDefaults, appliedSpin=0, spinSettings=secondaryCurlDefaults, freshPullStart=null, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshMagnus=false, fresh4Headwind=fresh4DefaultHeadwind, magnus=magnusDefaults, appliedSpin=0, spinSettings=secondaryCurlDefaults, freshPullStart=null, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
   mphPerRing=1;
   fullBaseline=false;
@@ -205,7 +206,9 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
  const spinReferenceRings=useMagnus?(curlReferenceWidth>0?spinCarryYards/curlReferenceWidth:0):fixedRings;
  const spinCarryRings=start>0?spinCarryYards/start:0;
  let lateral=adjustedWindRings*crosswind;
- let longitudinalWind=adjustedWindRings*alongWind;
+ const boost=recalculate&&!freshMagnus&&alongWind<0?fresh4Headwind:1;
+ if(!Number.isFinite(boost)||boost<0.5||boost>2)return fail('Check Fresh 4 headwind multiplier');
+ let longitudinalWind=adjustedWindRings*alongWind*boost;
  if(carryDrift && distance>0){
   // Reference ring width divided by reference yards, expressed as a percent.
   const referenceRingPercent=10*(intercept-100*coefficient)*calibratedRingsPerMph;
@@ -269,7 +272,8 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
    const candidate=calculate({...freshInputs,accuracy:Math.min(accuracy,100),distance:solvedDistance,wind:effectiveWind,geometricCarryCoefficient:0,elevation:0,dynamic:false});
    if(candidate.error)break;
    const sideYards=candidate.combinedLateral*candidate.start;
-   const carryYards=candidate.combinedLongitudinal*candidate.start+spinCarryYards;
+   // Each candidate uses unscaled Fresh wind. Scale only its headwind component once.
+   const carryYards=candidate.combinedLongitudinal*candidate.start*boost+spinCarryYards;
    const next=Math.hypot(sideYards,distance-carryYards);
    if(!Number.isFinite(next)||next>100*distance)break;
    if(Math.abs(next-solvedDistance)<=1e-8*Math.max(1,distance)){
@@ -349,7 +353,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ?normalize(Math.atan2(-crosswind,-alongWind)*180/Math.PI):null;
  let flatDynamicRings=null;
  if(recalculate){
-  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true,freshPullStart,freshMagnus,magnus,appliedSpin:carrySpin});
+  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true,freshPullStart,freshMagnus,fresh4Headwind,magnus,appliedSpin:carrySpin});
   flatMagnitude=flat?flat.combinedRings??null:q;
   flatDynamicRings=flat?flat.singleRings??null:singleRings;
  }else if(fresh){
@@ -373,7 +377,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   incrementalRings:flatDynamicRings===null||singleRings===null?null:singleRings-flatDynamicRings,combinedLateral:lateral,combinedLongitudinal:longitudinal,combinedRings:q,
   ...(linearFresh?{flatPullBearing,flatMagnitude}:{}),
   ...(proportional?{carryRatio,adjustedAim:distance/carryFactor}:{}),
-  ...(recalculate?{effectiveWind,carrySpin,spinCarryYards,spinCarryRings,spinReferenceRings,
+  ...(recalculate?{headwindFactor:boost,effectiveWind,carrySpin,spinCarryYards,spinCarryRings,spinReferenceRings,
    flightLateralYards:lateral*start,flightForwardYards:distance-longitudinal*start}:{}),
   ...(countBands?{startingYellowRadius:start*yellowRadiusRatio,startingOuterRingWidth:start*outerRingWidthRatio}:{}),
   ...(solveHeadwind?{adjustedAim:distance-longitudinal*start,solvedDistance,

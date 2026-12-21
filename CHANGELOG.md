@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.5.3
+
+Fresh 4 adds a saved headwind multiplier with quick controls, default 1.30×. Select 1.00× to reproduce V1.5.2.
+
 ## V1.5.2
 
 Fresh 4 now applies 0% geometric carry while retaining elevation-adjusted wind. Other models keep their saved calibration.

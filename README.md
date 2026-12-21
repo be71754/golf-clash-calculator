@@ -1,4 +1,4 @@
-# Fairway Wind · V1.5.2
+# Fairway Wind · V1.5.3
 
 ## Fresh 5 · Experimental Magnus carry
 
@@ -40,6 +40,8 @@ Select **Fresh 2 · Linear wind** under Baseline model. The wind shares change l
 Fresh 3 uses Fresh 2’s linear split and elevation model. It divides the desired landing distance by one plus the net carry fraction, using the net longitudinal displacement in yards divided by the original aiming yards. It also scales lateral displacement by the same aim ratio and counts rings along the move from the original target. Headwinds increase the size of the pull and tailwinds decrease it under the proportional model. A net carry loss of 100% or more has no finite positive solution. Spin and curl retain Fresh 2’s secondary model at the original aiming distance.
 
 ### Fresh 4 · Trig + headwind solver
+
+Fresh 4 saves a headwind multiplier beside elevation (0.50–2.00× in 0.01 steps, ±0.05 buttons, 1.00× for legacy behavior and 1.30× default). Each solver candidate multiplies only the negative longitudinal wind by this factor after the trig split, before spin. Lateral wind can change indirectly through the solved distance. The same factor applies to the flat comparison. The 30% boost is experimental. Strong winds can exceed the solver’s range.
 
 Fresh 4 uses Fresh’s sine and cosine wind split. For any headwind component, it solves the wind and spin correction by recalculating wind and ring width at each candidate distance. Each half-point of elevation adds or subtracts 0.5 mph from nonzero wind before the trig split. Effective wind has a floor of zero, and calm air stays calm. This replaces the hang-time multiplier in Fresh 4. Fresh 4 fixes the geometric coefficient at 0% regardless of saved settings. Theoretical carry remains visible for comparison only. Other Fresh models retain their saved coefficient. The existing dynamic ring sizing converts that combined correction into the final pull. In Fresh 4, blank means zero spin by default. Enable Auto spin to apply the capped longitudinal rollout recommendation at the original aim. A manual value replaces Auto for the selected club, and 0 disables spin carry. With nonzero effective wind, each topspin bar adds 0.5 × |cos θ| rings of forward carry. Each backspin bar adds 0.5 × cos θ rings in tailwinds and cos θ rings in headwinds. These experimental amounts use the 100-accuracy width at the original aim. Spin yards stay fixed through the headwind iterations. The flat comparison holds applied bars fixed. Fresh 4 estimates the landing angle from solved lateral drift and the forward distance to the adjusted aim. Bounce drift uses that lateral drift and the existing airborne fraction. Curl has no independent carry effect. These assumptions need gameplay validation. Extreme inputs can have no converging solution.
 

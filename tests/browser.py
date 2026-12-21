@@ -282,6 +282,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
  mode.select_option('fresh')
  assert page.locator('#singleMove').inner_text()==original_pull
  page.locator('#baselineMode').select_option('fresh4')
+ assert page.locator("#head4").input_value()=="1.3"
+ page.locator("#head4Down").click();page.reload();page.wait_for_selector("#rows tr")
+ assert page.locator("#head4").input_value()=="1.25"
+ page.locator("#head4Off").click()
  start=page.locator('#freshPullStart')
  assert start.is_visible()
  assert start.input_value()=='bullseye'

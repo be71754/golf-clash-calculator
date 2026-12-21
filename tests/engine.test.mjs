@@ -723,7 +723,7 @@ test('Fresh 4 re-evaluates wind without geometric carry',()=>{
  for(const freshElevation of [-.03,0,.03]){
   const shot={category:'drivers',reference,intercept,coefficient,distance:235,
    wind:16.6,accuracy:100,fresh:true,freshLinearWind:true,angle,freshElevation};
-  const result=run({...shot,freshRecalculateWind:true,dynamic:true});
+  const result=run({...shot,fresh4Headwind:1,freshRecalculateWind:true,dynamic:true});
   const trig=run({geometricCarryCoefficient:0,...shot,wind:result.effectiveWind/(1+freshElevation),freshLinearWind:false,freshUnblendedElevation:true,dynamic:true});
   if(angle<=90||angle>=270){
    near(result.singleRings,trig.singleRings);
@@ -767,7 +767,7 @@ test('Fresh 4 excludes geometric carry across a crosswind',()=>{
 });
 
 test('Fresh 4 adds elevation points to nonzero wind before trig and solving',()=>{
- const shot={...freshWood,distance:170,wind:19,freshElevation:.03,freshRecalculateWind:true,dynamic:true};
+ const shot={...freshWood,fresh4Headwind:1,distance:170,wind:19,freshElevation:.03,freshRecalculateWind:true,dynamic:true};
  const head=run({...shot,angle:258.75});
  const tail=run({...shot,angle:281.25});
  near(head.effectiveWind,22);
@@ -944,7 +944,7 @@ test('Fresh 5 zero spin and zero geometric carry matches Fresh 4 across all cate
  for(const angle of [0,45,90,135,180,225,270,315])
  for(const freshElevation of [-.03,0,.03]){
   const shot={...five,geometricCarryCoefficient:0,category,reference,intercept,coefficient,angle,freshElevation,distance:reference*.9,accuracy:85};
-  const a=run(shot),b=run({...shot,freshMagnus:false});
+  const a=run(shot),b=run({...shot,freshMagnus:false,fresh4Headwind:1});
   assert.ok(Number.isFinite(a.singleRings));
   near(a.singleRings,b.singleRings);near(a.singleBearing,b.singleBearing);
  }
@@ -997,7 +997,7 @@ test('Fresh 5 shared curves retain custom tailwind settings and separate headwin
 test('Fresh 4 ignores saved geometric calibration while Fresh 5 retains it',()=>{
  const [,,reference,intercept,coefficient]=categories.longirons;
  for(const geometricCarryCoefficient of [0,.5,1]){
-  const shot={...five,freshMagnus:false,category:'longirons',reference,intercept,coefficient,
+  const shot={...five,freshMagnus:false,fresh4Headwind:1,category:'longirons',reference,intercept,coefficient,
    distance:135,geometricCarryCoefficient,freshElevation:.005};
   for(const [angle,flat,down] of [[180,10.79807104,11.38428153],[0,10.24344252,10.72887401]]){
    const r=run({...shot,angle});
@@ -1007,4 +1007,26 @@ test('Fresh 4 ignores saved geometric calibration while Fresh 5 retains it',()=>
   }
   near(run({...shot,wind:0}).singleRings,0);
  }
+});
+
+test('Fresh 4 scales only longitudinal headwind once per candidate',()=>{
+ const [,,reference,intercept,coefficient]=categories.longirons;
+ const shot={...five,freshMagnus:false,category:'longirons',reference,intercept,coefficient,distance:135,angle:180};
+ for(const freshElevation of [0,.005]){
+  const r=run({...shot,freshElevation});
+  near(r.singleRings,freshElevation?15.32281455:14.51789763);
+  near(r.flatDynamicRings,14.51789763);
+  near(r.singleRings,run({...shot,fresh4Headwind:1,wind:(10+100*freshElevation)*1.3}).singleRings);
+ }
+ for(const angle of [135,225])for(const fresh4Headwind of [.75,1,1.3,1.45]){
+  const r=run({...shot,angle,fresh4Headwind,appliedSpin:-2});
+  const yards=6.9*(r.solvedDistance/135)**2/Math.SQRT2;
+  near(Math.abs(r.flightLateralYards),yards);
+  near(r.headwindLossYards,yards*fresh4Headwind);
+  near(r.spinCarryYards,-2*.69/Math.SQRT2);
+ }
+ for(const angle of [0,45,90,270,315]){
+  assert.deepEqual(run({...shot,angle}),run({...shot,angle,fresh4Headwind:1}));
+ }
+ assert.deepEqual(run({...five,angle:135}),run({...five,angle:135,fresh4Headwind:1.75}));
 });
