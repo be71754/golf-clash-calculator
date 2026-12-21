@@ -157,6 +157,8 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   return fail('Check Carry & Drift calibration');
  const anchoredDriver=category==='drivers'&&intercept===driverIntercept&&coefficient===driverCoefficient;
  const recalculate=fresh&&freshRecalculateWind;
+ // Fresh 4 uses elevation only for wind exposure. Preserve the saved rate for Fresh 5.
+ if(recalculate&&!freshMagnus)geometricCarryCoefficient=0;
  const widthAt=yards=>driverWidth(yards,accuracy,recalculate);
  const nominalRingRate=widthAtAccuracy(intercept-100*coefficient,coefficient,accuracy,recalculate)/10;
  const ringRate=nominalRingRate*lieRingScale(category,fresh);

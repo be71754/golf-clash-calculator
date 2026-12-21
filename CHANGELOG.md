@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.5.2
+
+Fresh 4 now applies 0% geometric carry while retaining elevation-adjusted wind. Other models keep their saved calibration.
+
 ## V1.5.1
 
 Fresh 5 uses shared backspin lift and drag curves. Add adjustable headwind weights and increase carry loss from the first bar. Preserve tailwind calibration, topspin and zero-spin pulls.

@@ -343,7 +343,7 @@ function render(){
  $('freshPullStart').value=s.settings.freshPullStart??freshPullStarts[0];
  $('elevationControl').hidden=$('quick').hidden=freshMode;
  $('freshElevationControl').hidden=$('freshElevationButtons').hidden=!freshMode;
- $('freshElevationLabel').textContent=s.settings.freshRecalculateWind?'Geometric / wind elevation':'Geometric / hang-time elevation';
+ $('freshElevationLabel').textContent=s.settings.freshRecalculateWind?(s.settings.freshMagnus?'Geometric / wind elevation':'Wind elevation · 0% carry'):'Geometric / hang-time elevation';
  $('freshElevation').value=s.freshElevation??0;
  $('freshElevationValue').textContent=(s.freshElevation??0)+'%';
  $('freshBreakdown').hidden=$('secondaryCurl').hidden=!freshMode;
@@ -424,7 +424,7 @@ function render(){
    ...(s.settings.freshRecalculateWind?
     [['Effective wind after elevation',r.effectiveWind,' mph']]:
     [['Hang-time multiplier',r.hangTimeMultiplier,'×',4]]),
-   ['Geometric carry coefficient',s.settings.geometricCarryPercent??100,'%'],
+   ['Geometric carry coefficient',r.geometricCarryCoefficient*100,'%'],
    ['Theoretical geometric carry',r.theoreticalCarryYards,' yd'],
    ['Applied geometric carry',r.appliedCarryYards,' yd'],['Geometric carry',r.geometricCarryRings,' rings'],
    ['Headwind correction to geometric carry · forward (+)',r.headwindElevationCorrection,' rings'],
@@ -539,7 +539,7 @@ function settings(p=structuredClone(s.settings)){
   input.required=true;
   return input;
  });
- const carryCoefficient=field('Fresh geometric carry coefficient · %','number',p.geometricCarryPercent??100);
+ const carryCoefficient=field('Fresh geometric carry coefficient · % (Fresh 4 always uses 0%)','number',p.geometricCarryPercent??100);
  carryCoefficient.min=0;
  carryCoefficient.max=100;
  carryCoefficient.step=1;
