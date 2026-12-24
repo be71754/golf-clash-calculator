@@ -137,8 +137,9 @@ function magnusCarry(distance,spin,alongMph,p){
  return distance*(rate/100)*response*Math.abs(alongMph)/10;
 }
 
-export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshMagnus=false, fresh4Headwind=fresh4DefaultHeadwind, magnus=magnusDefaults, appliedSpin=0, spinSettings=secondaryCurlDefaults, freshPullStart=null, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
+export function calculate({accuracy, distance, wind, angle, elevation, sensitivity, dynamic, reference, intercept, coefficient, category, clubName, fullBaseline=false, fresh=false, freshLinearWind=false, freshProportionalAim=false, freshRecalculateWind=false, freshMagnus=false, fresh4Carry=.1, fresh4Headwind=fresh4DefaultHeadwind, magnus=magnusDefaults, appliedSpin=0, spinSettings=secondaryCurlDefaults, freshPullStart=null, freshUnblendedElevation=false, freshElevation=0, geometricCarryCoefficient=1, carryDrift, lateralElevationSensitivity=1, linearWind=false, ringCalibration=false, calibratedRingsPerMph=1, headMultiplier=defaultLongWindMultiplier, tailMultiplier=defaultLongWindMultiplier, mphPerRing=referenceWindPerRing(category)}) {
  if(fresh){
+  if(freshRecalculateWind&&!freshMagnus)geometricCarryCoefficient=fresh4Carry;
   mphPerRing=1;
   fullBaseline=false;
   carryDrift=undefined;
@@ -158,8 +159,6 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   return fail('Check Carry & Drift calibration');
  const anchoredDriver=category==='drivers'&&intercept===driverIntercept&&coefficient===driverCoefficient;
  const recalculate=fresh&&freshRecalculateWind;
- // Fresh 4 uses elevation only for wind exposure. Preserve the saved rate for Fresh 5.
- if(recalculate&&!freshMagnus)geometricCarryCoefficient=0;
  const widthAt=yards=>driverWidth(yards,accuracy,recalculate);
  const nominalRingRate=widthAtAccuracy(intercept-100*coefficient,coefficient,accuracy,recalculate)/10;
  const ringRate=nominalRingRate*lieRingScale(category,fresh);
@@ -353,7 +352,7 @@ export function calculate({accuracy, distance, wind, angle, elevation, sensitivi
   ?normalize(Math.atan2(-crosswind,-alongWind)*180/Math.PI):null;
  let flatDynamicRings=null;
  if(recalculate){
-  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true,freshPullStart,freshMagnus,fresh4Headwind,magnus,appliedSpin:carrySpin});
+  const flat=freshElevation===0?null:calculate({...freshInputs,distance,dynamic,elevation:0,freshRecalculateWind:true,freshPullStart,freshMagnus,fresh4Carry,fresh4Headwind,magnus,appliedSpin:carrySpin});
   flatMagnitude=flat?flat.combinedRings??null:q;
   flatDynamicRings=flat?flat.singleRings??null:singleRings;
  }else if(fresh){

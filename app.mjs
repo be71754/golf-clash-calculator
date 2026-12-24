@@ -46,6 +46,7 @@ function valid(s){
   (p.freshMagnus===undefined||p.freshMagnus===false||(p.freshMagnus===true&&p.freshRecalculateWind===true))&&
   (p.magnus===undefined||validMagnus(p.magnus))&&
   (p.freshRecalculateWind===undefined||typeof p.freshRecalculateWind==='boolean')&&
+  (p.fresh4CarryPercent===undefined||(bounded(p.fresh4CarryPercent,0,100)&&p.fresh4CarryPercent%5===0))&&
   (p.fresh4Headwind===undefined||bounded(p.fresh4Headwind,0.5,2))&&
   (p.freshPullStart===undefined||freshPullStarts.includes(p.freshPullStart))&&
   (!p.freshRecalculateWind||(p.freshLinearWind===true&&!p.freshProportionalAim))&&
@@ -157,7 +158,7 @@ function compute(key,distance,accuracy){
  const [reference,intercept,coefficient,mphPerRing]=s.settings.model[key];
  const carryDrift=s.settings.carryDriftMode?(s.settings.carryDriftRates??carryDriftDefaults):undefined;
  return calculate({carryDrift,appliedSpin:appliedSpinFor(key),spinSettings:s.settings.secondaryCurl,
-  fresh4Headwind:s.settings.fresh4Headwind,freshMagnus:s.settings.freshMagnus,magnus:s.settings.magnus,fresh:s.settings.freshMode,freshLinearWind:s.settings.freshLinearWind,freshProportionalAim:s.settings.freshProportionalAim,freshRecalculateWind:s.settings.freshRecalculateWind,freshPullStart:s.settings.freshPullStart??freshPullStarts[0],freshElevation:(s.freshElevation??0)/100,geometricCarryCoefficient:(s.settings.geometricCarryPercent??100)/100,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
+  fresh4Carry:(s.settings.fresh4CarryPercent??10)/100,fresh4Headwind:s.settings.fresh4Headwind,freshMagnus:s.settings.freshMagnus,magnus:s.settings.magnus,fresh:s.settings.freshMode,freshLinearWind:s.settings.freshLinearWind,freshProportionalAim:s.settings.freshProportionalAim,freshRecalculateWind:s.settings.freshRecalculateWind,freshPullStart:s.settings.freshPullStart??freshPullStarts[0],freshElevation:(s.freshElevation??0)/100,geometricCarryCoefficient:(s.settings.geometricCarryPercent??100)/100,calibratedRingsPerMph:slot(key).calibratedRingsPerMph,lateralElevationSensitivity:s.settings.lateralElevationSensitivity,headMultiplier:s.settings.headMultiplier,tailMultiplier:s.settings.tailMultiplier,ringCalibration:s.settings.ringCalibration!==false,linearWind:s.settings.linearWind!==false,fullBaseline:s.settings.fullBaseline,category:key,clubName:db[key][slot(key).club].name,mphPerRing,distance,accuracy,reference,intercept,coefficient,wind:s.wind,angle:s.angle,elevation:s.elevation/100,sensitivity:s.settings.sensitivity,dynamic:s.settings.dynamic});
 }
 options($('ball'),Array.from({length:6},(_,i)=>'P'+i));
 for(let i=0;i<5;i++)btn($('bags'),'Bag '+(i+1),()=>{s.bag=i;update()});
@@ -344,8 +345,11 @@ function render(){
  $('freshPullStart').value=s.settings.freshPullStart??freshPullStarts[0];
  $('elevationControl').hidden=$('quick').hidden=freshMode;
  $('freshElevationControl').hidden=$('freshElevationButtons').hidden=!freshMode;
- $('freshElevationLabel').textContent=s.settings.freshRecalculateWind?(s.settings.freshMagnus?'Geometric / wind elevation':'Wind elevation · 0% carry'):'Geometric / hang-time elevation';
+ $('freshElevationLabel').textContent=s.settings.freshRecalculateWind?'Geometric / wind elevation':'Geometric / hang-time elevation';
  $('head4Control').hidden=!freshMode||!s.settings.freshRecalculateWind||!!s.settings.freshMagnus;
+ const carry4=s.settings.fresh4CarryPercent??10;
+ $('carry4').value=carry4;
+ $('carry4Value').textContent=carry4+'%';
  const head4=s.settings.fresh4Headwind??fresh4DefaultHeadwind;
  $('head4').value=head4;
  $('head4Value').textContent=head4.toFixed(2)+'×';
@@ -545,7 +549,7 @@ function settings(p=structuredClone(s.settings)){
   input.required=true;
   return input;
  });
- const carryCoefficient=field('Fresh geometric carry coefficient · % (Fresh 4 always uses 0%)','number',p.geometricCarryPercent??100);
+ const carryCoefficient=field('Fresh geometric carry coefficient · % (Fresh 4 uses its own slider)','number',p.geometricCarryPercent??100);
  carryCoefficient.min=0;
  carryCoefficient.max=100;
  carryCoefficient.step=1;
@@ -598,6 +602,13 @@ function settings(p=structuredClone(s.settings)){
   p.tailMultiplier=tailMultiplier.valueAsNumber;
   readModel();p.dynamic=dyn.checked;p.linearWind=linearWind.checked;p.ringCalibration=ringCalibration.checked;p.driftPercent=true;p.carryDriftRates=carryRates.map(input=>input.valueAsNumber);p.sensitivity=sensitivity.valueAsNumber;p.precision=+precision.value;p.balls=balls.map(e=>e.valueAsNumber);state.settings=p};
 }
+function setCarry4(value){
+ s.settings.fresh4CarryPercent=value;
+ update();
+}
+$('carry4').oninput=()=>setCarry4($('carry4').valueAsNumber);
+$('carry4Off').onclick=()=>setCarry4(0);
+$('carry4Default').onclick=()=>setCarry4(10);
 function setHead4(value){
  s.settings.fresh4Headwind=Math.max(.5,Math.min(2,Math.round(value*100)/100));
  update();

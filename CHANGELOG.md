@@ -1,5 +1,9 @@
 # Changelog
 
+## V1.5.4
+
+Fresh 4 adds an independent geometric carry slider. The experimental 10% default includes a small uphill loss or downhill gain even in calm air. Choose 0% for V1.5.3 behavior.
+
 ## V1.5.3
 
 Fresh 4 adds a saved headwind multiplier with quick controls, default 1.30×. Select 1.00× to reproduce V1.5.2.

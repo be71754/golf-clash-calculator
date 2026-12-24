@@ -7,6 +7,9 @@
 <div id="head4Control" style="grid-column:1/-1" hidden>
 <label>Headwind multiplier <output id="head4Value" for="head4"></output><input id="head4" type="range" min="0.5" max="2" step="0.01"></label>
 <div style="display:flex;gap:4px;flex-wrap:wrap"><button id="head4Down" type="button">−0.05</button><button id="head4Off" type="button">1.00×</button><button id="head4Default" type="button">1.30×</button><button id="head4Up" type="button">+0.05</button></div>
+<label>Geometric carry <output id="carry4Value" for="carry4"></output><input id="carry4" type="range" min="0" max="100" step="5"></label>
+<button id="carry4Off" type="button">0% · Off</button> <button id="carry4Default" type="button">10% · Default</button>
+<small>Share of aiming yards × elevation, independent of wind.</small>
 </div></section>
 <section class="card result"><div><h2 id="selected"></h2><div>1. Lat · <b id="total"></b></div><div id="elevationMove"></div><div id="singleMove"></div><div id="carrySpinSummary" hidden></div><small id="freshAngleChange" hidden></small></div><small>rings</small></section><section class="card" id="standardDetails"><h2>Pull details</h2><dl id="metrics"></dl></section><details class="card" id="freshBreakdown" hidden><summary>Pull calculation breakdown</summary><dl id="freshMetrics"></dl></details><section class="card" id="secondaryCurl" hidden aria-labelledby="secondaryTitle">
 <h2 id="secondaryTitle">Secondary Wind — Spin &amp; Curl</h2>
@@ -28,5 +31,5 @@
 <p><small>Estimated rollout · <span id="rolloutEstimate"></span></small></p>
 <table class="spin-chart"><thead><tr><th scope="col">Wind + landing · sidespin</th><th scope="col">Head/tailwind · top/backspin</th></tr></thead>
 <tbody><tr><td id="landingSpin">—</td><td id="windSpin">—</td></tr></tbody></table>
-</section><footer>Experimental model · V1.5.3 <span id="status" role="status"></span> <span id="updates"></span></footer>
+</section><footer>Experimental model · V1.5.4 <span id="status" role="status"></span> <span id="updates"></span></footer>
 <dialog id="dialog"><form id="form"><div class="bar"><h2 id="title"></h2><button type="button" id="close">Close</button></div><div id="fields"></div><p id="err" role="alert"></p><button id="save">Save changes</button></form></dialog><script type="module" src="./app.mjs"></script></main></body></html>
